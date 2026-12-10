@@ -490,23 +490,6 @@ function writeSheetData(ss, sheetName, items) {
                 return;
             }
 
-            if (state === 'syncing') {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping';
-                text.textContent = 'Menyinkronkan ke GAS...';
-                btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer bg-blue-50 text-blue-700 border-blue-200';
-            } else if (state === 'synced') {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-                text.textContent = customMsg || 'Auto-Sync GAS: Tersinkron';
-                btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
-            } else if (state === 'error') {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-                text.textContent = 'Gagal Sync GAS (Cek URL)';
-                btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
-            } else {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-                text.textContent = 'Auto-Sync GAS: Aktif';
-                btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
-            }
         }
 
         // AUTO-SYNC OTOMATIS KE GOOGLE APPS SCRIPT
