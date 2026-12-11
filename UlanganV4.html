@@ -840,18 +840,6 @@ function jsonResponse(obj) {
               <p class="text-indigo-100 text-xs sm:text-sm leading-relaxed mb-5">
                 Kelola kelas, mapel, akun guru &amp; siswa, bank soal bergambar/kamera, bukti hitungan manual per butir soal, hingga cetak rekap nilai dengan sinkronisasi otomatis.
               </p>
-
-              <div class="p-3.5 rounded-xl bg-black/25 border border-white/15 space-y-1.5 text-xs">
-                <div class="flex items-center justify-between">
-                  <span class="text-indigo-200 font-medium">Status Deployment GAS:</span>
-                  <span class="font-bold ${gasConfigured ? "text-emerald-300" : "text-amber-300"}">
-                    ${gasConfigured ? "URL Terpasang & Aktif" : "Belum Dikonfigurasi (Mode Demo Aktif)"}
-                  </span>
-                </div>
-                <div class="font-mono text-[11px] text-indigo-100 truncate" title="${escapeHtml(GAS_DEPLOYMENT_URL)}">
-                  ${escapeHtml(GAS_DEPLOYMENT_URL)}
-                </div>
-              </div>
             </div>
 
           <!-- Right Login Form Card -->
