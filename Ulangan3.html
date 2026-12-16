@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CBT Pro Online</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <!-- MathJax untuk Rumus Matematika (LaTeX) -->
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+  <!-- SheetJS untuk Impor/Ekspor Excel & CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- html2pdf untuk Download PDF langsung di HP & PC -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+    .no-select { user-select: none; -webkit-user-select: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 16px; }
+      .no-print { display: none !important; }
+    }
+    .loader-spin { border: 3px solid #e2e8f0; border-top: 3px solid #2563eb; border-radius: 50%; width: 20px; height: 20px; animation: spin 0.8s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+<!-- ==================== KONFIGURASI UTAMA ==================== -->
+<script>
+  // TEMPELKAN DEPLOYMENT URL GOOGLE APPS SCRIPT ANDA DI SINI:
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzHP0xhiNQkKDJJjAo2_pSKTn9thKhMLZrSi_d4t9BCvFmTXkqegiBGGySq23xYtAF28Q/exec";
+  const AUTO_SYNC_MS = 10000; // Sinkron otomatis tiap 10 detik (selalu online, tanpa localStorage)
+</script>
+
+<!-- TOAST & LOADING OVERLAY -->
+<div id="toast-box" class="fixed top-4 right-4 z-[9999] space-y-2 max-w-sm"></div>
+<div id="global-loader" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[9990] flex items-center justify-center">
+  <div class="bg-white px-6 py-4 rounded-xl shadow-xl flex items-center gap-3">
+    <div class="loader-spin"></div>
+    <span id="loader-text" class="font-medium text-sm">Menyinkronkan ke server...</span>
+  </div>
+</div>
+
+<!-- ==================== HALAMAN LOGIN ==================== -->
+<div id="view-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+    <div class="bg-blue-600 p-6 text-center text-white">
+      <img id="login-logo" src="" alt="Logo" class="hidden w-16 h-16 mx-auto mb-2 rounded-full bg-white p-1 object-contain shadow" />
+      <div id="login-logo-fallback" class="w-16 h-16 mx-auto mb-2 rounded-full bg-white/20 flex items-center justify-center text-2xl"><i class="fa-solid fa-graduation-cap"></i></div>
+      <h1 id="login-school-name" class="text-xl font-bold tracking-wide">CBT PRO ONLINE</h1>
+      <p id="login-school-addr" class="text-xs text-blue-100 mt-1">Sistem Ujian Berbasis Komputer Real-Time</p>
+    </div>
+    <form id="form-login" class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-user"></i></span>
+          <input id="login-user" type="text" required autocomplete="off" placeholder="Masukkan username"
+            class="w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-lock"></i></span>
+          <input id="login-pass" type="password" required placeholder="Masukkan password"
+            class="w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+          <button type="button" onclick="togglePass('login-pass','eye-login')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600">
+            <i id="eye-login" class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-right-to-bracket"></i> Masuk Aplikasi
+      </button>
+      <div class="text-center text-[11px] text-slate-400 pt-2 border-t flex items-center justify-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Mode Online Langsung (Tanpa Penyimpanan Lokal)
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== SHELL APLIKASI UTAMA ==================== -->
+<div id="view-app" class="hidden min-h-screen flex flex-col">
+  <!-- TOP NAVBAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-mobile-menu" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+        <img id="nav-logo" src="" class="hidden w-9 h-9 rounded-full object-contain border" />
+        <div class="truncate">
+          <div id="nav-school" class="font-bold text-slate-800 text-sm sm:text-base truncate">CBT Pro Online</div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="nav-role-badge" class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold uppercase"></span>
+            <span id="sync-indicator" class="text-emerald-600"><i class="fa-solid fa-cloud-arrow-up"></i> Sinkron Otomatis</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:block text-right">
+          <div id="nav-user-name" class="text-sm font-semibold text-slate-800"></div>
+          <div id="nav-user-sub" class="text-xs text-slate-500"></div>
+        </div>
+        <button onclick="doLogout()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-power-off"></i> <span class="hidden sm:inline">Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-1 max-w-7xl w-full mx-auto">
+    <!-- SIDEBAR -->
+    <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 pt-20 lg:pt-4 px-3 pb-6 overflow-y-auto">
+      <nav id="sidebar-menu" class="space-y-1"></nav>
+    </aside>
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/40 z-20 lg:hidden"></div>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content" class="flex-1 p-3 sm:p-6 overflow-x-hidden"></main>
+  </div>
+</div>
+
+<!-- ==================== MODAL KAMERA (PC & HP) ==================== -->
+<div id="modal-camera" class="hidden fixed inset-0 bg-black/75 z-[9995] flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+    <div class="p-3 bg-slate-900 text-white flex justify-between items-center">
+      <span class="font-semibold text-sm"><i class="fa-solid fa-camera mr-1"></i> Ambil Foto Kamera</span>
+      <button onclick="closeCameraModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <div class="relative bg-black">
+      <video id="camera-video" autoplay playsinline class="w-full max-h-80 object-contain mx-auto"></video>
+      <canvas id="camera-canvas" class="hidden"></canvas>
+    </div>
+    <div class="p-4 flex flex-wrap justify-between gap-2 bg-slate-50">
+      <button type="button" onclick="switchCameraFacing()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold">
+        <i class="fa-solid fa-rotate"></i> Ganti Kamera
+      </button>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeCameraModal()" class="px-4 py-2 bg-slate-200 rounded-lg text-xs font-semibold">Batal</button>
+        <button type="button" onclick="captureCameraPhoto()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+          <i class="fa-solid fa-circle-dot"></i> Jepret Foto
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL GENERIK ==================== -->
+<div id="modal-generic" class="hidden fixed inset-0 bg-black/60 z-[9900] flex items-center justify-center p-3 overflow-y-auto">
+  <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl my-auto">
+    <div class="px-5 py-3.5 border-b flex justify-between items-center">
+      <h3 id="modal-title" class="font-bold text-slate-800"></h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div id="modal-body" class="p-5 overflow-y-auto flex-1"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL PREVIEW PDF / CETAK ==================== -->
+<div id="modal-print" class="hidden fixed inset-0 bg-black/70 z-[9950] flex items-center justify-center p-2 sm:p-4">
+  <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col shadow-2xl">
+    <div class="px-4 py-3 border-b flex flex-wrap justify-between items-center gap-2 bg-slate-50 rounded-t-2xl no-print">
+      <h3 id="print-modal-title" class="font-bold text-slate-800 text-sm">Pratinjau Cetak / PDF</h3>
+      <div class="flex gap-2">
+        <button onclick="downloadActivePDF()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+          <i class="fa-solid fa-file-pdf"></i> Download PDF
+        </button>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+          <i class="fa-solid fa-print"></i> Cetak Langsung
+        </button>
+        <button onclick="document.getElementById('modal-print').classList.add('hidden')" class="bg-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+    <div class="p-4 overflow-y-auto flex-1 bg-slate-200">
+      <div id="print-area" class="bg-white p-6 sm:p-8 shadow max-w-[210mm] mx-auto text-slate-900 text-sm"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LOGIKA APLIKASI JAVASCRIPT ==================== -->
+<script>
+// STATE IN-MEMORY MURNI (TANPA LOCALSTORAGE / SESSIONSTORAGE)
+const APP = {
+  user: null,
+  tab: '',
+  syncTimer: null,
+  lastHash: '',
+  config: {},
+  gurus: [],
+  kelas: [],
+  mapels: [],
+  siswas: [],
+  soals: [],
+  ujians: [],
+  nilais: [],
+  tokenValidHash: '',
+  // Pagination & Filter state
+  pgGuru: { page: 1, limit: 50, q: '' },
+  pgSiswa: { page: 1, limit: 10, q: '', kelas: '' },
+  filterMapelGuru: '',
+  filterRekapKelas: '',
+  filterRekapMapel: '',
+  // Exam session state
+  exam: null,
+  examTimer: null,
+  // Camera state
+  camStream: null,
+  camFacing: 'environment',
+  camCallback: null,
+  pdfFilename: 'Laporan_CBT.pdf'
+};
+
+// -------------------- UTILITAS API & SYNC --------------------
+async function api(action, payload = {}, silent = false) {
+  if (!silent) showLoader(true, 'Menyinkronkan data...');
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, payload })
+    });
+    const json = await res.json();
+    if (!json.ok && !silent) toast(json.error || 'Terjadi kesalahan server', 'error');
+    return json;
+  } catch (err) {
+    if (!silent) toast('Gagal terhubung ke Google Apps Script. Cek Deployment URL.', 'error');
+    return { ok: false, error: err.message };
+  } finally {
+    if (!silent) showLoader(false);
+  }
+}
+
+async function syncNow(silent = true) {
+  if (!APP.user) return;
+  const ind = document.getElementById('sync-indicator');
+  if (ind) ind.innerHTML = '<i class="fa-solid fa-rotate fa-spin"></i> Menyinkronkan...';
+  const res = await api('syncAll', { role: APP.user.role, userId: APP.user.id }, true);
+  if (res.ok) {
+    if (APP.user.role === 'siswa' && res.forcedLogout) {
+      toast('Sesi Anda telah direset oleh Operator. Silakan login kembali.', 'warning');
+      forceClientLogout();
+      return;
+    }
+    const newHash = JSON.stringify([res.config, res.gurus, res.kelas, res.mapels, res.siswas, res.soals, res.ujians, res.nilais]);
+    APP.config = res.config || {};
+    APP.gurus = res.gurus || [];
+    APP.kelas = res.kelas || [];
+    APP.mapels = res.mapels || [];
+    APP.siswas = res.siswas || [];
+    APP.soals = res.soals || [];
+    APP.ujians = res.ujians || [];
+    APP.nilais = res.nilais || [];
+    APP.tokenValidHash = res.token_valid_hash || '';
+
+    applySchoolIdentity();
+    if (newHash !== APP.lastHash) {
+      APP.lastHash = newHash;
+      // Jangan re-render jika modal sedang terbuka atau siswa sedang mengerjakan ujian
+      const modalOpen = !document.getElementById('modal-generic').classList.contains('hidden');
+      if (!modalOpen && !APP.exam) renderMain();
+    }
+    if (ind) ind.innerHTML = '<i class="fa-solid fa-cloud-check"></i> Online & Tersinkron';
+  } else {
+    if (ind) ind.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Menunggu koneksi...';
+  }
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  APP.syncTimer = setInterval(() => syncNow(true), AUTO_SYNC_MS);
+}
+function stopAutoSync() {
+  if (APP.syncTimer) clearInterval(APP.syncTimer);
+  APP.syncTimer = null;
+}
+
+// -------------------- UI HELPERS --------------------
+function showLoader(show, text = 'Memproses...') {
+  document.getElementById('loader-text').textContent = text;
+  document.getElementById('global-loader').classList.toggle('hidden', !show);
+}
+
+function toast(msg, type = 'success') {
+  const colors = {
+    success: 'bg-emerald-600 text-white',
+    error: 'bg-rose-600 text-white',
+    warning: 'bg-amber-500 text-white',
+    info: 'bg-blue-600 text-white'
+  };
+  const el = document.createElement('div');
+  el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition`;
+  el.innerHTML = `<i class="fa-solid ${type==='error'?'fa-circle-xmark':type==='warning'?'fa-triangle-exclamation':'fa-circle-check'}"></i><span>${esc(msg)}</span>`;
+  document.getElementById('toast-box').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function togglePass(inputId, iconId) {
+  const inp = document.getElementById(inputId);
+  const ico = document.getElementById(iconId);
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    ico.className = 'fa-solid fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    ico.className = 'fa-solid fa-eye';
+  }
+}
+
+function toggleSidebar() {
+  document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+  document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+}
+
+function openModal(title, html) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-generic').classList.remove('hidden');
+  typesetMath();
+}
+function closeModal() {
+  document.getElementById('modal-generic').classList.add('hidden');
+}
+
+function typesetMath() {
+  if (window.MathJax && MathJax.typesetPromise) {
+    MathJax.typesetPromise().catch(() => {});
+  }
+}
+
+function applySchoolIdentity() {
+  const c = APP.config;
+  const name = c.nama_sekolah || 'CBT PRO ONLINE';
+  const addr = c.alamat_sekolah || 'Sistem Ujian Online Terintegrasi';
+  document.title = name + ' - CBT Pro';
+  document.getElementById('login-school-name').textContent = name;
+  document.getElementById('login-school-addr').textContent = addr;
+  document.getElementById('nav-school').textContent = name;
+  if (c.logo_url) {
+    document.getElementById('login-logo').src = c.logo_url;
+    document.getElementById('login-logo').classList.remove('hidden');
+    document.getElementById('login-logo-fallback').classList.add('hidden');
+    document.getElementById('nav-logo').src = c.logo_url;
+    document.getElementById('nav-logo').classList.remove('hidden');
+  }
+}
+
+// -------------------- KOMPRESI GAMBAR & KAMERA (PC/HP) --------------------
+function compressImage(fileOrDataUrl, maxWidth = 720, quality = 0.65) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = reject;
+    if (typeof fileOrDataUrl === 'string') {
+      img.src = fileOrDataUrl;
+    } else {
+      const reader = new FileReader();
+      reader.onload = e => { img.src = e.target.result; };
+      reader.readAsDataURL(fileOrDataUrl);
+    }
+  });
+}
+
+async function handleFileImageInput(inputEl, callback) {
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    const compressed = await compressImage(file);
+    callback(compressed);
+  } catch (e) {
+    toast('Gagal memproses gambar', 'error');
+  }
+  inputEl.value = '';
+}
+
+async function openCameraModal(callback) {
+  APP.camCallback = callback;
+  document.getElementById('modal-camera').classList.remove('hidden');
+  await startCameraStream();
+}
+
+async function startCameraStream() {
+  stopCameraStream();
+  try {
+    APP.camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: APP.camFacing },
+      audio: false
+    });
+    document.getElementById('camera-video').srcObject = APP.camStream;
+  } catch (err) {
+    toast('Kamera tidak tersedia/ditolak. Gunakan tombol Upload File.', 'warning');
+    closeCameraModal();
+  }
+}
+
+function stopCameraStream() {
+  if (APP.camStream) {
+    APP.camStream.getTracks().forEach(t => t.stop());
+    APP.camStream = null;
+  }
+}
+
+async function switchCameraFacing() {
+  APP.camFacing = APP.camFacing === 'environment' ? 'user' : 'environment';
+  await startCameraStream();
+}
+
+function closeCameraModal() {
+  stopCameraStream();
+  document.getElementById('modal-camera').classList.add('hidden');
+}
+
+async function captureCameraPhoto() {
+  const video = document.getElementById('camera-video');
+  const canvas = document.getElementById('camera-canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  const raw = canvas.toDataURL('image/jpeg', 0.8);
+  const compressed = await compressImage(raw, 720, 0.65);
+  closeCameraModal();
+  if (APP.camCallback) APP.camCallback(compressed);
+}
+
+// -------------------- LOGIN & LOGOUT --------------------
+window.addEventListener('DOMContentLoaded', async () => {
+  const pub = await api('getInitPublic', {}, true);
+  if (pub.ok && pub.config) {
+    APP.config = pub.config;
+    applySchoolIdentity();
+  }
+});
+
+document.getElementById('form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value.trim();
+  const res = await api('login', { username, password });
+  if (!res.ok) return;
+
+  APP.user = res.user;
+  document.getElementById('view-login').classList.add('hidden');
+  document.getElementById('view-app').classList.remove('hidden');
+  document.getElementById('nav-role-badge').textContent = APP.user.role;
+  document.getElementById('nav-user-name').textContent = APP.user.nama;
+  document.getElementById('nav-user-sub').textContent = APP.user.role === 'siswa' ? `NIS: ${APP.user.nis} | Kelas ${APP.user.kelas}` : `@${APP.user.username}`;
+
+  if (APP.user.role === 'operator') APP.tab = 'op-dashboard';
+  else if (APP.user.role === 'guru') APP.tab = 'gr-soal';
+  else APP.tab = 'sw-dashboard';
+
+  buildSidebar();
+  showLoader(true, 'Memuat data dari Spreadsheet...');
+  await syncNow(true);
+  showLoader(false);
+  renderMain();
+  startAutoSync();
+  toast('Selamat datang, ' + APP.user.nama);
+});
+
+async function doLogout() {
+  if (APP.exam) {
+    if (!confirm('Anda sedang dalam ujian. Keluar sekarang akan membatalkan sesi lokal. Lanjutkan?')) return;
+  }
+  await api('logout', { role: APP.user.role, userId: APP.user.id });
+  forceClientLogout();
+}
+
+function forceClientLogout() {
+  stopAutoSync();
+  if (APP.examTimer) clearInterval(APP.examTimer);
+  APP.user = null;
+  APP.exam = null;
+  APP.lastHash = '';
+  document.getElementById('view-app').classList.add('hidden');
+  document.getElementById('view-login').classList.remove('hidden');
+  document.getElementById('login-pass').value = '';
+}
+
+// -------------------- SIDEBAR NAVIGATION --------------------
+function buildSidebar() {
+  const menus = {
+    operator: [
+      { id: 'op-dashboard', icon: 'fa-gauge-high', label: 'Dashboard & Token' },
+      { id: 'op-guru', icon: 'fa-chalkboard-user', label: 'Data Guru' },
+      { id: 'op-kelas', icon: 'fa-school', label: 'Input Kelas' },
+      { id: 'op-mapel', icon: 'fa-book-open', label: 'Input Mapel' },
+      { id: 'op-siswa', icon: 'fa-users', label: 'Data Siswa' },
+      { id: 'op-rekap', icon: 'fa-file-invoice', label: 'Rekap Nilai Siswa' },
+      { id: 'op-reset', icon: 'fa-rotate-left', label: 'Reset Login Siswa' },
+      { id: 'op-identitas', icon: 'fa-building-columns', label: 'Identitas & Password' }
+    ],
+    guru: [
+      { id: 'gr-soal', icon: 'fa-database', label: 'Bank Soal' },
+      { id: 'gr-ujian', icon: 'fa-sliders', label: 'Pengaturan Soal/Ujian' },
+      { id: 'gr-rekap', icon: 'fa-chart-column', label: 'Rekap Nilai & Analisis' }
+    ],
+    siswa: [
+      { id: 'sw-dashboard', icon: 'fa-house-laptop', label: 'Dashboard Ujian' },
+      { id: 'sw-nilai', icon: 'fa-award', label: 'Nilai Hasil Ulangan' }
+    ]
+  };
+  const items = menus[APP.user.role] || [];
+  document.getElementById('sidebar-menu').innerHTML = items.map(m => `
+    <button onclick="switchTab('${m.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${APP.tab === m.id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+      <i class="fa-solid ${m.icon} w-5 text-center"></i>
+      <span>${m.label}</span>
+    </button>
+  `).join('');
+}
+
+function switchTab(id) {
+  if (APP.exam) return toast('Selesaikan ujian terlebih dahulu.', 'warning');
+  APP.tab = id;
+  buildSidebar();
+  renderMain();
+  if (window.innerWidth < 1024) {
+    document.getElementById('app-sidebar').classList.add('-translate-x-full');
+    document.getElementById('sidebar-backdrop').classList.add('hidden');
+  }
+}
+
+function renderMain() {
+  const el = document.getElementById('main-content');
+  if (!APP.user) return;
+  switch (APP.tab) {
+    case 'op-dashboard': el.innerHTML = renderOpDashboard(); break;
+    case 'op-guru': el.innerHTML = renderOpGuru(); break;
+    case 'op-kelas': el.innerHTML = renderOpKelas(); break;
+    case 'op-mapel': el.innerHTML = renderOpMapel(); break;
+    case 'op-siswa': el.innerHTML = renderOpSiswa(); break;
+    case 'op-rekap': el.innerHTML = renderOpRekap(); break;
+    case 'op-reset': el.innerHTML = renderOpResetLogin(); break;
+    case 'op-identitas': el.innerHTML = renderOpIdentitas(); break;
+    case 'gr-soal': el.innerHTML = renderGrSoal(); break;
+    case 'gr-ujian': el.innerHTML = renderGrUjian(); break;
+    case 'gr-rekap': el.innerHTML = renderGrRekap(); break;
+    case 'sw-dashboard': el.innerHTML = renderSwDashboard(); break;
+    case 'sw-nilai': el.innerHTML = renderSwNilai(); break;
+  }
+  typesetMath();
+}
+
+// =========================================================================
+// 1. FITUR OPERATOR
+// =========================================================================
+
+function renderOpDashboard() {
+  const aktifLogin = APP.siswas.filter(s => s.status_login === 'AKTIF').length;
+  return `
+    <div class="space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border shadow-xs"><div class="text-xs text-slate-500">Total Guru</div><div class="text-2xl font-bold text-blue-600 mt-1">${APP.gurus.length}</div></div>
+        <div class="bg-white p-4 rounded-2xl border shadow-xs"><div class="text-xs text-slate-500">Total Kelas</div><div class="text-2xl font-bold text-indigo-600 mt-1">${APP.kelas.length}</div></div>
+        <div class="bg-white p-4 rounded-2xl border shadow-xs"><div class="text-xs text-slate-500">Total Siswa</div><div class="text-2xl font-bold text-emerald-600 mt-1">${APP.siswas.length}</div></div>
+        <div class="bg-white p-4 rounded-2xl border shadow-xs"><div class="text-xs text-slate-500">Siswa Login Aktif</div><div class="text-2xl font-bold text-amber-600 mt-1">${aktifLogin}</div></div>
+      </div>
+
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 rounded-2xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-blue-100 font-semibold">Token Ujian Aktif</div>
+          <div class="text-4xl font-black tracking-[0.25em] mt-1 font-mono">${esc(APP.config.token_ujian || '-')}</div>
+          <div class="text-xs text-blue-200 mt-1">Diperbarui: ${APP.config.token_updated ? new Date(APP.config.token_updated).toLocaleString('id-ID') : '-'}</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="custom-token-inp" type="text" placeholder="Token kustom (opsional)" class="px-3 py-2 rounded-lg text-slate-800 text-sm uppercase w-44 outline-none" />
+          <button onclick="generateToken()" class="bg-white text-blue-700 hover:bg-blue-50 px-4 py-2 rounded-lg font-bold text-sm shadow">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Rilis Token Baru
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function generateToken() {
+  const customToken = document.getElementById('custom-token-inp')?.value || '';
+  const res = await api('generateToken', { customToken });
+  if (res.ok) {
+    toast('Token ujian baru: ' + res.token);
+    await syncNow(true);
+    renderMain();
+  }
+}
+
+// ----- DATA GURU (Limit: 50, 100, 200, 300) -----
+function renderOpGuru() {
+  const q = APP.pgGuru.q.toLowerCase();
+  const filtered = APP.gurus.filter(g => (g.nama + g.nip + g.username).toLowerCase().includes(q));
+  const limit = Number(APP.pgGuru.limit);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+  if (APP.pgGuru.page > totalPages) APP.pgGuru.page = totalPages;
+  const start = (APP.pgGuru.page - 1) * limit;
+  const rows = filtered.slice(start, start + limit);
+
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Data Guru</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadTemplate('guru')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i> Download Lager</button>
+          <label class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-file-excel mr-1"></i> Impor Excel/CSV
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(this,'guru')" />
+          </label>
+          <button onclick="openGuruForm()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Tambah Guru</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span>Tampilkan:</span>
+          <select onchange="APP.pgGuru.limit=Number(this.value);APP.pgGuru.page=1;renderMain()" class="border rounded-lg px-2 py-1.5">
+            ${[50, 100, 200, 300].map(n => `<option value="${n}" ${limit===n?'selected':''}>${n} data</option>`).join('')}
+          </select>
+        </div>
+        <input type="text" value="${esc(APP.pgGuru.q)}" oninput="APP.pgGuru.q=this.value;APP.pgGuru.page=1;renderMain()" placeholder="Cari nama / username..." class="border rounded-lg px-3 py-1.5 w-full sm:w-64" />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+            <tr><th class="p-2.5 border-b">No</th><th class="p-2.5 border-b">NIP/Kode</th><th class="p-2.5 border-b">Nama Guru</th><th class="p-2.5 border-b">Username</th><th class="p-2.5 border-b">Password</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${rows.map((g, i) => `
+              <tr class="border-b hover:bg-slate-50">
+                <td class="p-2.5">${start + i + 1}</td>
+                <td class="p-2.5">${esc(g.nip)}</td>
+                <td class="p-2.5 font-medium">${esc(g.nama)}</td>
+                <td class="p-2.5 font-mono text-blue-700">${esc(g.username)}</td>
+                <td class="p-2.5 font-mono">${esc(g.password)}</td>
+                <td class="p-2.5 text-right whitespace-nowrap">
+                  <button onclick='openGuruForm(${JSON.stringify(g).replace(/'/g,"&#39;")})' class="text-blue-600 hover:underline mr-2">Edit</button>
+                  <button onclick="deleteRecord('Data_Guru','${g.id}')" class="text-rose-600 hover:underline">Hapus</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada data guru.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      ${renderPagination(APP.pgGuru.page, totalPages, filtered.length, 'pgGuru')}
+    </div>
+  `;
+}
+
+function openGuruForm(g = null) {
+  openModal(g ? 'Edit Data Guru' : 'Tambah Data Guru', `
+    <form onsubmit="saveGuru(event)" class="space-y-3">
+      <input type="hidden" id="f-id" value="${esc(g?.id || '')}" />
+      <div><label class="text-xs font-semibold">NIP / Kode Guru</label><input id="f-nip" value="${esc(g?.nip || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      <div><label class="text-xs font-semibold">Nama Lengkap & Gelar *</label><input id="f-nama" required value="${esc(g?.nama || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="text-xs font-semibold">Username *</label><input id="f-user" required value="${esc(g?.username || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div><label class="text-xs font-semibold">Password *</label><input id="f-pass" required value="${esc(g?.password || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveGuru(e) {
+  e.preventDefault();
+  const record = {
+    id: document.getElementById('f-id').value,
+    nip: document.getElementById('f-nip').value.trim(),
+    nama: document.getElementById('f-nama').value.trim(),
+    username: document.getElementById('f-user').value.trim(),
+    password: document.getElementById('f-pass').value.trim()
+  };
+  const res = await api('upsertRow', { sheet: 'Data_Guru', record });
+  if (res.ok) { closeModal(); toast('Data guru tersimpan'); await syncNow(true); renderMain(); }
+}
+
+// ----- INPUT KELAS -----
+function renderOpKelas() {
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Data Kelas & Wali Kelas</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadTemplate('kelas')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i> Download Lager</button>
+          <label class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-file-excel mr-1"></i> Impor Excel/CSV
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(this,'kelas')" />
+          </label>
+          <button onclick="openKelasForm()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Tambah Kelas</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+            <tr><th class="p-2.5 border-b">No</th><th class="p-2.5 border-b">Nama Kelas</th><th class="p-2.5 border-b">Wali Kelas</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${APP.kelas.map((k, i) => `
+              <tr class="border-b hover:bg-slate-50">
+                <td class="p-2.5">${i + 1}</td>
+                <td class="p-2.5 font-semibold">${esc(k.nama_kelas)}</td>
+                <td class="p-2.5">${esc(k.walikelas_nama)}</td>
+                <td class="p-2.5 text-right whitespace-nowrap">
+                  <button onclick='openKelasForm(${JSON.stringify(k).replace(/'/g,"&#39;")})' class="text-blue-600 hover:underline mr-2">Edit</button>
+                  <button onclick="deleteRecord('Data_Kelas','${k.id}')" class="text-rose-600 hover:underline">Hapus</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada data kelas.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openKelasForm(k = null) {
+  openModal(k ? 'Edit Kelas' : 'Tambah Kelas', `
+    <form onsubmit="saveKelas(event)" class="space-y-3">
+      <input type="hidden" id="k-id" value="${esc(k?.id || '')}" />
+      <div><label class="text-xs font-semibold">Nama Kelas (cth: X IPA 1) *</label><input id="k-nama" required value="${esc(k?.nama_kelas || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      <div>
+        <label class="text-xs font-semibold">Wali Kelas (diambil dari Data Guru) *</label>
+        <select id="k-wali" required class="w-full border rounded-lg p-2 text-sm mt-1">
+          <option value="">-- Pilih Wali Kelas --</option>
+          ${APP.gurus.map(g => `<option value="${esc(g.id)}" ${k?.walikelas_id===g.id?'selected':''}>${esc(g.nama)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-3">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveKelas(e) {
+  e.preventDefault();
+  const gid = document.getElementById('k-wali').value;
+  const gObj = APP.gurus.find(g => g.id === gid) || {};
+  const record = {
+    id: document.getElementById('k-id').value,
+    nama_kelas: document.getElementById('k-nama').value.trim(),
+    walikelas_id: gid,
+    walikelas_nama: gObj.nama || ''
+  };
+  const res = await api('upsertRow', { sheet: 'Data_Kelas', record });
+  if (res.ok) { closeModal(); toast('Kelas tersimpan'); await syncNow(true); renderMain(); }
+}
+
+// ----- INPUT MAPEL (Guru Dropdown + Ceklis Kelas) -----
+function renderOpMapel() {
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Mata Pelajaran & Pengampu</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadTemplate('mapel')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i> Download Lager</button>
+          <label class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-file-excel mr-1"></i> Impor Excel/CSV
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(this,'mapel')" />
+          </label>
+          <button onclick="openMapelForm()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Tambah Mapel</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+            <tr><th class="p-2.5 border-b">No</th><th class="p-2.5 border-b">Mata Pelajaran</th><th class="p-2.5 border-b">Guru Pengampu</th><th class="p-2.5 border-b">Kelas Diampu</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${APP.mapels.map((m, i) => `
+              <tr class="border-b hover:bg-slate-50">
+                <td class="p-2.5">${i + 1}</td>
+                <td class="p-2.5 font-semibold">${esc(m.nama_mapel)}</td>
+                <td class="p-2.5">${esc(m.guru_nama)}</td>
+                <td class="p-2.5"><div class="flex flex-wrap gap-1">${String(m.kelas_list||'').split(',').filter(Boolean).map(k=>`<span class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-[11px]">${esc(k.trim())}</span>`).join('')}</div></td>
+                <td class="p-2.5 text-right whitespace-nowrap">
+                  <button onclick='openMapelForm(${JSON.stringify(m).replace(/'/g,"&#39;")})' class="text-blue-600 hover:underline mr-2">Edit</button>
+                  <button onclick="deleteRecord('Data_Mapel','${m.id}')" class="text-rose-600 hover:underline">Hapus</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada data mata pelajaran.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openMapelForm(m = null) {
+  const checkedKelas = String(m?.kelas_list || '').split(',').map(x => x.trim());
+  openModal(m ? 'Edit Mata Pelajaran' : 'Tambah Mata Pelajaran', `
+    <form onsubmit="saveMapel(event)" class="space-y-3">
+      <input type="hidden" id="m-id" value="${esc(m?.id || '')}" />
+      <div><label class="text-xs font-semibold">Nama Mata Pelajaran *</label><input id="m-nama" required value="${esc(m?.nama_mapel || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      <div>
+        <label class="text-xs font-semibold">Guru Pengampu *</label>
+        <select id="m-guru" required class="w-full border rounded-lg p-2 text-sm mt-1">
+          <option value="">-- Pilih Guru --</option>
+          ${APP.gurus.map(g => `<option value="${esc(g.id)}" ${m?.guru_id===g.id?'selected':''}>${esc(g.nama)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <div class="flex justify-between items-center mb-1">
+          <label class="text-xs font-semibold">Pilih Kelas (Ceklis) *</label>
+          <button type="button" onclick="document.querySelectorAll('.chk-mapel-kelas').forEach(c=>c.checked=true)" class="text-[11px] text-blue-600 hover:underline">Pilih Semua</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 border rounded-lg bg-slate-50 max-h-48 overflow-y-auto">
+          ${APP.kelas.map(k => `
+            <label class="flex items-center gap-2 text-xs bg-white p-2 rounded border cursor-pointer">
+              <input type="checkbox" class="chk-mapel-kelas" value="${esc(k.nama_kelas)}" ${checkedKelas.includes(k.nama_kelas)?'checked':''} />
+              <span>${esc(k.nama_kelas)}</span>
+            </label>
+          `).join('') || '<span class="text-xs text-slate-400 col-span-3">Tambahkan Data Kelas terlebih dahulu.</span>'}
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveMapel(e) {
+  e.preventDefault();
+  const gid = document.getElementById('m-guru').value;
+  const gObj = APP.gurus.find(g => g.id === gid) || {};
+  const kelasList = Array.from(document.querySelectorAll('.chk-mapel-kelas:checked')).map(c => c.value).join(', ');
+  if (!kelasList) return toast('Pilih minimal satu kelas.', 'warning');
+  const record = {
+    id: document.getElementById('m-id').value,
+    nama_mapel: document.getElementById('m-nama').value.trim(),
+    guru_id: gid,
+    guru_nama: gObj.nama || '',
+    kelas_list: kelasList
+  };
+  const res = await api('upsertRow', { sheet: 'Data_Mapel', record });
+  if (res.ok) { closeModal(); toast('Mapel tersimpan'); await syncNow(true); renderMain(); }
+}
+
+// ----- DATA SISWA (Limit: 10, 20, 30, 40, 50) -----
+function renderOpSiswa() {
+  const q = APP.pgSiswa.q.toLowerCase();
+  const fk = APP.pgSiswa.kelas;
+  const filtered = APP.siswas.filter(s =>
+    (!fk || s.kelas === fk) && (s.nama + s.nis + s.username + s.kelas).toLowerCase().includes(q)
+  );
+  const limit = Number(APP.pgSiswa.limit);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+  if (APP.pgSiswa.page > totalPages) APP.pgSiswa.page = totalPages;
+  const start = (APP.pgSiswa.page - 1) * limit;
+  const rows = filtered.slice(start, start + limit);
+
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Data Siswa</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadTemplate('siswa')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i> Download Lager</button>
+          <label class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-file-excel mr-1"></i> Impor Excel/CSV
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(this,'siswa')" />
+          </label>
+          <button onclick="openSiswaForm()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Tambah Siswa</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="APP.pgSiswa.limit=Number(this.value);APP.pgSiswa.page=1;renderMain()" class="border rounded-lg px-2 py-1.5">
+            ${[10, 20, 30, 40, 50].map(n => `<option value="${n}" ${limit===n?'selected':''}>${n} data</option>`).join('')}
+          </select>
+          <select onchange="APP.pgSiswa.kelas=this.value;APP.pgSiswa.page=1;renderMain()" class="border rounded-lg px-2 py-1.5">
+            <option value="">Semua Kelas</option>
+            ${APP.kelas.map(k => `<option value="${esc(k.nama_kelas)}" ${fk===k.nama_kelas?'selected':''}>${esc(k.nama_kelas)}</option>`).join('')}
+          </select>
+        </div>
+        <input type="text" value="${esc(APP.pgSiswa.q)}" oninput="APP.pgSiswa.q=this.value;APP.pgSiswa.page=1;renderMain()" placeholder="Cari NIS / nama / username..." class="border rounded-lg px-3 py-1.5 w-full sm:w-64" />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+            <tr><th class="p-2.5 border-b">No</th><th class="p-2.5 border-b">NIS</th><th class="p-2.5 border-b">Nama Siswa</th><th class="p-2.5 border-b">Kelas</th><th class="p-2.5 border-b">Username</th><th class="p-2.5 border-b">Password</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${rows.map((s, i) => `
+              <tr class="border-b hover:bg-slate-50">
+                <td class="p-2.5">${start + i + 1}</td>
+                <td class="p-2.5">${esc(s.nis)}</td>
+                <td class="p-2.5 font-medium">${esc(s.nama)}</td>
+                <td class="p-2.5"><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">${esc(s.kelas)}</span></td>
+                <td class="p-2.5 font-mono text-blue-700">${esc(s.username)}</td>
+                <td class="p-2.5 font-mono">${esc(s.password)}</td>
+                <td class="p-2.5 text-right whitespace-nowrap">
+                  <button onclick='openSiswaForm(${JSON.stringify(s).replace(/'/g,"&#39;")})' class="text-blue-600 hover:underline mr-2">Edit</button>
+                  <button onclick="deleteRecord('Data_Siswa','${s.id}')" class="text-rose-600 hover:underline">Hapus</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada data siswa.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      ${renderPagination(APP.pgSiswa.page, totalPages, filtered.length, 'pgSiswa')}
+    </div>
+  `;
+}
+
+function openSiswaForm(s = null) {
+  openModal(s ? 'Edit Siswa' : 'Tambah Siswa', `
+    <form onsubmit="saveSiswa(event)" class="space-y-3">
+      <input type="hidden" id="s-id" value="${esc(s?.id || '')}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="text-xs font-semibold">NIS *</label><input id="s-nis" required value="${esc(s?.nis || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div>
+          <label class="text-xs font-semibold">Kelas *</label>
+          <select id="s-kelas" required class="w-full border rounded-lg p-2 text-sm mt-1">
+            <option value="">-- Pilih Kelas --</option>
+            ${APP.kelas.map(k => `<option value="${esc(k.nama_kelas)}" ${s?.kelas===k.nama_kelas?'selected':''}>${esc(k.nama_kelas)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div><label class="text-xs font-semibold">Nama Lengkap *</label><input id="s-nama" required value="${esc(s?.nama || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="text-xs font-semibold">Username *</label><input id="s-user" required value="${esc(s?.username || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div><label class="text-xs font-semibold">Password *</label><input id="s-pass" required value="${esc(s?.password || '')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveSiswa(e) {
+  e.preventDefault();
+  const record = {
+    id: document.getElementById('s-id').value,
+    nis: document.getElementById('s-nis').value.trim(),
+    nama: document.getElementById('s-nama').value.trim(),
+    kelas: document.getElementById('s-kelas').value,
+    username: document.getElementById('s-user').value.trim(),
+    password: document.getElementById('s-pass').value.trim(),
+    status_login: 'OFFLINE'
+  };
+  const res = await api('upsertRow', { sheet: 'Data_Siswa', record });
+  if (res.ok) { closeModal(); toast('Data siswa tersimpan'); await syncNow(true); renderMain(); }
+}
+
+// ----- RESET LOGIN SISWA -----
+function renderOpResetLogin() {
+  const active = APP.siswas.filter(s => s.status_login === 'AKTIF');
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">Reset Login Siswa</h2>
+          <p class="text-xs text-slate-500">Siswa yang terkunci sesi loginnya dapat direset agar bisa masuk kembali.</p>
+        </div>
+        <button onclick="resetLogin('', true)" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold">
+          <i class="fa-solid fa-rotate-left mr-1"></i> Reset Semua Login (${active.length})
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-[11px] uppercase text-slate-600">
+            <tr><th class="p-2.5 border-b">NIS</th><th class="p-2.5 border-b">Nama</th><th class="p-2.5 border-b">Kelas</th><th class="p-2.5 border-b">Status</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${active.map(s => `
+              <tr class="border-b">
+                <td class="p-2.5">${esc(s.nis)}</td>
+                <td class="p-2.5 font-medium">${esc(s.nama)}</td>
+                <td class="p-2.5">${esc(s.kelas)}</td>
+                <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">AKTIF</span></td>
+                <td class="p-2.5 text-right"><button onclick="resetLogin('${s.id}', false)" class="px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-semibold">Reset</button></td>
+              </tr>
+            `).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada siswa yang sedang aktif login.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+async function resetLogin(siswaId, resetAll) {
+  if (resetAll && !confirm('Reset status login SEMUA siswa?')) return;
+  const res = await api('resetLoginSiswa', { siswaId, resetAll });
+  if (res.ok) { toast('Status login berhasil direset'); await syncNow(true); renderMain(); }
+}
+
+// ----- IDENTITAS SEKOLAH & GANTI PASSWORD OPERATOR -----
+function renderOpIdentitas() {
+  const c = APP.config;
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border shadow-xs p-5 space-y-4">
+        <h2 class="text-lg font-bold">Identitas & Logo Sekolah</h2>
+        <form onsubmit="saveIdentitas(event)" class="space-y-3">
+          <div><label class="text-xs font-semibold">Nama Sekolah</label><input id="id-nama" value="${esc(c.nama_sekolah||'')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+          <div><label class="text-xs font-semibold">Alamat Sekolah</label><input id="id-addr" value="${esc(c.alamat_sekolah||'')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+          <div><label class="text-xs font-semibold">Nama Kepala Sekolah</label><input id="id-kepsek" value="${esc(c.kepala_sekolah||'')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+          <div>
+            <label class="text-xs font-semibold block mb-1">Logo Sekolah</label>
+            <div class="flex items-center gap-4">
+              <img id="preview-logo" src="${esc(c.logo_url||'')}" class="${c.logo_url?'':'hidden'} w-16 h-16 rounded-lg border object-contain p-1" />
+              <input type="hidden" id="id-logo" value="${esc(c.logo_url||'')}" />
+              <label class="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-upload mr-1"></i> Unggah Logo
+                <input type="file" accept="image/*" class="hidden" onchange="handleFileImageInput(this, data => { document.getElementById('id-logo').value=data; const img=document.getElementById('preview-logo'); img.src=data; img.classList.remove('hidden'); })" />
+              </label>
+            </div>
+          </div>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan Identitas</button>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl border shadow-xs p-5 space-y-4">
+        <h2 class="text-lg font-bold">Ganti Password Operator</h2>
+        <form onsubmit="changeOpPass(event)" class="space-y-3">
+          <div><label class="text-xs font-semibold">Password Lama</label><input id="op-old" type="password" required class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+          <div><label class="text-xs font-semibold">Password Baru</label><input id="op-new" type="password" required class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+          <div><label class="text-xs font-semibold">Konfirmasi Password Baru</label><input id="op-new2" type="password" required class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+          <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold">Ubah Password Operator</button>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+async function saveIdentitas(e) {
+  e.preventDefault();
+  const res = await api('saveConfig', {
+    nama_sekolah: document.getElementById('id-nama').value.trim(),
+    alamat_sekolah: document.getElementById('id-addr').value.trim(),
+    kepala_sekolah: document.getElementById('id-kepsek').value.trim(),
+    logo_url: document.getElementById('id-logo').value
+  });
+  if (res.ok) { toast('Identitas sekolah tersimpan'); await syncNow(true); renderMain(); }
+}
+
+async function changeOpPass(e) {
+  e.preventDefault();
+  const oldPass = document.getElementById('op-old').value;
+  const newPass = document.getElementById('op-new').value;
+  const newPass2 = document.getElementById('op-new2').value;
+  if (newPass !== newPass2) return toast('Konfirmasi password tidak sama', 'error');
+  const res = await api('changeOperatorPass', { oldPass, newPass });
+  if (res.ok) { toast('Password Operator berhasil diganti'); e.target.reset(); }
+}
+
+// ----- REKAP NILAI OPERATOR (Edit + Cetak/PDF Individu & Kolektif) -----
+function renderOpRekap() {
+  const fk = APP.filterRekapKelas;
+  const fm = APP.filterRekapMapel;
+  const rows = APP.nilais.filter(n => (!fk || n.kelas === fk) && (!fm || n.mapel_id === fm));
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Rekap Nilai Siswa (Operator)</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="printKolektif('operator')" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i> PDF / Cetak Kolektif</button>
+          <button onclick="exportRekapExcel()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i> Ekspor Excel</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 text-xs">
+        <select onchange="APP.filterRekapKelas=this.value;renderMain()" class="border rounded-lg px-2.5 py-1.5">
+          <option value="">Semua Kelas</option>
+          ${APP.kelas.map(k => `<option value="${esc(k.nama_kelas)}" ${fk===k.nama_kelas?'selected':''}>${esc(k.nama_kelas)}</option>`).join('')}
+        </select>
+        <select onchange="APP.filterRekapMapel=this.value;renderMain()" class="border rounded-lg px-2.5 py-1.5">
+          <option value="">Semua Mapel</option>
+          ${APP.mapels.map(m => `<option value="${esc(m.id)}" ${fm===m.id?'selected':''}>${esc(m.nama_mapel)} (${esc(m.guru_nama)})</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-[11px] uppercase text-slate-600">
+            <tr><th class="p-2.5 border-b">No</th><th class="p-2.5 border-b">Siswa</th><th class="p-2.5 border-b">Kelas</th><th class="p-2.5 border-b">Mapel</th><th class="p-2.5 border-b">PG/MCMA</th><th class="p-2.5 border-b">Essay</th><th class="p-2.5 border-b">Nilai Akhir</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${rows.map((n, i) => `
+              <tr class="border-b hover:bg-slate-50">
+                <td class="p-2.5">${i + 1}</td>
+                <td class="p-2.5"><div class="font-semibold">${esc(n.siswa_nama)}</div><div class="text-[11px] text-slate-400">NIS: ${esc(n.nis)}</div></td>
+                <td class="p-2.5">${esc(n.kelas)}</td>
+                <td class="p-2.5"><div>${esc(n.mapel_nama)}</div><div class="text-[11px] text-slate-400">${esc(n.guru_nama)}</div></td>
+                <td class="p-2.5">${esc(n.nilai_pg)}</td>
+                <td class="p-2.5">${esc(n.nilai_essay)}</td>
+                <td class="p-2.5 font-bold text-blue-700">${esc(n.nilai_akhir)}</td>
+                <td class="p-2.5 text-right whitespace-nowrap space-x-2">
+                  <button onclick='openEditNilaiModal(${JSON.stringify(n).replace(/'/g,"&#39;")})' class="text-amber-600 hover:underline">Edit/Bukti</button>
+                  <button onclick='printIndividu(${JSON.stringify(n).replace(/'/g,"&#39;")}, "operator")' class="text-blue-600 hover:underline">PDF/Cetak</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada data nilai ujian.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// 2. FITUR GURU
+// =========================================================================
+
+function renderGrSoal() {
+  if (!APP.filterMapelGuru && APP.mapels.length > 0) APP.filterMapelGuru = APP.mapels[0].id;
+  const soals = APP.soals.filter(s => s.mapel_id === APP.filterMapelGuru);
+
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">Bank Soal (LaTeX & Multimedia)</h2>
+          <p class="text-xs text-slate-500">Mendukung Pilihan Ganda, MCMA (&gt;1 jawaban), Essay, Rumus MathJax ($...$), dan Gambar/Kamera.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadTemplate('soal')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i> Download Lager Soal</button>
+          <label class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-file-excel mr-1"></i> Impor Soal
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(this,'soal')" />
+          </label>
+          <button onclick="openSoalForm()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Buat Soal</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs font-semibold">Pilih Mapel:</label>
+        <select onchange="APP.filterMapelGuru=this.value;renderMain()" class="border rounded-lg px-3 py-1.5 text-sm">
+          ${APP.mapels.map(m => `<option value="${esc(m.id)}" ${APP.filterMapelGuru===m.id?'selected':''}>${esc(m.nama_mapel)} (${esc(m.kelas_list)})</option>`).join('') || '<option value="">Belum ada mapel dari Operator</option>'}
+        </select>
+        <span class="text-xs text-slate-500 ml-auto">Total: <b>${soals.length}</b> butir soal</span>
+      </div>
+
+      <div class="space-y-3">
+        ${soals.map((s, idx) => {
+          const opsis = JSON.parse(s.opsi_json || '[]');
+          const kuncis = JSON.parse(s.kunci_json || '[]');
+          return `
+            <div class="border rounded-xl p-4 bg-slate-50/50 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">${idx + 1}</span>
+                  <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[11px] font-bold">${esc(s.tipe)}</span>
+                  <span class="text-xs text-slate-500">Bobot: ${esc(s.bobot || 1)}</span>
+                </div>
+                <div class="space-x-2 text-xs">
+                  <button onclick='openSoalForm(${JSON.stringify(s).replace(/'/g,"&#39;")})' class="text-blue-600 font-semibold hover:underline">Edit</button>
+                  <button onclick="deleteRecord('Bank_Soal','${s.id}')" class="text-rose-600 font-semibold hover:underline">Hapus</button>
+                </div>
+              </div>
+              <div class="text-sm leading-relaxed">${s.pertanyaan}</div>
+              ${s.gambar_soal ? `<img src="${esc(s.gambar_soal)}" class="max-h-40 rounded-lg border bg-white p-1" />` : ''}
+              ${s.tipe !== 'ESSAY' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  ${opsis.map(o => `
+                    <div class="p-2 rounded-lg border text-xs flex items-start gap-2 ${kuncis.includes(o.key)?'bg-emerald-50 border-emerald-400 font-semibold':'bg-white'}">
+                      <span class="font-bold">${esc(o.key)}.</span>
+                      <div class="flex-1">
+                        <div>${o.text || ''}</div>
+                        ${o.img ? `<img src="${esc(o.img)}" class="max-h-24 mt-1 rounded border" />` : ''}
+                      </div>
+                      ${kuncis.includes(o.key) ? '<i class="fa-solid fa-check text-emerald-600"></i>' : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<div class="text-xs text-slate-500 italic bg-white p-2 rounded border">Kunci/Rubrik Essay: ${esc(kuncis[0] || '-')}</div>`}
+            </div>
+          `;
+        }).join('') || '<div class="p-8 text-center text-slate-400 border rounded-xl">Belum ada soal untuk mata pelajaran ini.</div>'}
+      </div>
+    </div>
+  `;
+}
+
+// Form Buat/Edit Soal dengan MathJax + Kamera/Upload pada Soal & Setiap Opsi
+let TEMP_SOAL = null;
+function openSoalForm(s = null) {
+  if (!APP.filterMapelGuru) return toast('Pilih mata pelajaran terlebih dahulu', 'warning');
+  const defOpsi = [
+    { key: 'A', text: '', img: '' }, { key: 'B', text: '', img: '' },
+    { key: 'C', text: '', img: '' }, { key: 'D', text: '', img: '' }, { key: 'E', text: '', img: '' }
+  ];
+  TEMP_SOAL = {
+    id: s?.id || '',
+    tipe: s?.tipe || 'PG',
+    pertanyaan: s?.pertanyaan || '',
+    gambar_soal: s?.gambar_soal || '',
+    opsi: s ? JSON.parse(s.opsi_json || '[]') : defOpsi,
+    kunci: s ? JSON.parse(s.kunci_json || '[]') : ['A'],
+    bobot: s?.bobot || '1'
+  };
+  if (TEMP_SOAL.opsi.length === 0) TEMP_SOAL.opsi = defOpsi;
+  renderSoalModal();
+}
+
+function insertLatex(snippet) {
+  const ta = document.getElementById('soal-text');
+  const pos = ta.selectionStart || ta.value.length;
+  ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+  ta.focus();
+  updateLatexPreview();
+}
+
+function updateLatexPreview() {
+  const el = document.getElementById('latex-preview');
+  if (el) {
+    el.innerHTML = document.getElementById('soal-text').value || '<span class="text-slate-400">Pratinjau rumus muncul di sini...</span>';
+    typesetMath();
+  }
+}
+
+function renderSoalModal() {
+  const t = TEMP_SOAL;
+  openModal(t.id ? 'Edit Soal' : 'Buat Soal Baru', `
+    <form onsubmit="saveSoal(event)" class="space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold">Bentuk Soal</label>
+          <select id="soal-tipe" onchange="TEMP_SOAL.tipe=this.value;TEMP_SOAL.pertanyaan=document.getElementById('soal-text').value;renderSoalModal()" class="w-full border rounded-lg p-2 text-sm mt-1">
+            <option value="PG" ${t.tipe==='PG'?'selected':''}>Pilihan Ganda (1 Jawaban)</option>
+            <option value="MCMA" ${t.tipe==='MCMA'?'selected':''}>Pilihan Ganda Kompleks (MCMA / &gt;1 Jawaban)</option>
+            <option value="ESSAY" ${t.tipe==='ESSAY'?'selected':''}>Essay / Uraian</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Bobot Soal</label>
+          <input id="soal-bobot" type="number" min="1" value="${esc(t.bobot)}" class="w-full border rounded-lg p-2 text-sm mt-1" />
+        </div>
+      </div>
+
+      <div>
+        <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
+          <label class="text-xs font-semibold">Pertanyaan (Dukung LaTeX: $...$ atau $$...$$)</label>
+          <div class="flex flex-wrap gap-1">
+            ${[['Pecahan','$\\frac{a}{b}$'],['Akar','$\\sqrt{x}$'],['Pangkat','$x^{2}$'],['Integral','$\\int_{a}^{b} x\\,dx$'],['Sigma','$\\sum_{i=1}^{n}$'],['Pi','$\\pi$']].map(([lbl,code])=>
+              `<button type="button" onclick="insertLatex('${code.replace(/\\/g,'\\\\')}')" class="px-1.5 py-0.5 bg-slate-100 hover:bg-blue-100 rounded text-[11px] font-mono">${lbl}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <textarea id="soal-text" rows="3" required oninput="updateLatexPreview()" class="w-full border rounded-lg p-2 text-sm">${esc(t.pertanyaan)}</textarea>
+        <div id="latex-preview" class="mt-1 p-2.5 bg-blue-50/60 border border-blue-100 rounded-lg text-xs">${t.pertanyaan || '<span class="text-slate-400">Pratinjau rumus LaTeX...</span>'}</div>
+      </div>
+
+      <div class="p-3 bg-slate-50 rounded-xl border space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold">Gambar Soal (Opsional)</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="openCameraModal(img => { TEMP_SOAL.gambar_soal=img; renderSoalModal(); })" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs"><i class="fa-solid fa-camera"></i> Kamera</button>
+            <label class="px-2.5 py-1 bg-slate-200 rounded text-xs cursor-pointer"><i class="fa-solid fa-image"></i> Upload
+              <input type="file" accept="image/*" class="hidden" onchange="handleFileImageInput(this, img => { TEMP_SOAL.gambar_soal=img; renderSoalModal(); })" />
+            </label>
+            ${t.gambar_soal ? `<button type="button" onclick="TEMP_SOAL.gambar_soal='';renderSoalModal()" class="px-2 py-1 bg-rose-100 text-rose-600 rounded text-xs">Hapus</button>` : ''}
+          </div>
+        </div>
+        ${t.gambar_soal ? `<img src="${esc(t.gambar_soal)}" class="max-h-36 rounded border bg-white p-1" />` : ''}
+      </div>
+
+      ${t.tipe !== 'ESSAY' ? `
+        <div class="space-y-2">
+          <label class="text-xs font-semibold">Pilihan Jawaban (${t.tipe==='MCMA'?'Ceklis SEMUA jawaban benar':'Pilih 1 jawaban benar'})</label>
+          ${t.opsi.map((o, idx) => `
+            <div class="p-2.5 border rounded-xl bg-white space-y-2">
+              <div class="flex items-center gap-2">
+                <input type="${t.tipe==='MCMA'?'checkbox':'radio'}" name="kunci_opsi" value="${o.key}" ${t.kunci.includes(o.key)?'checked':''} class="w-4 h-4 accent-emerald-600" />
+                <span class="font-bold text-xs w-5">${o.key}.</span>
+                <input type="text" data-opsi-idx="${idx}" value="${esc(o.text)}" oninput="TEMP_SOAL.opsi[${idx}].text=this.value" placeholder="Teks opsi ${o.key} (dukung $LaTeX$)..." class="flex-1 border rounded-lg px-2 py-1.5 text-xs" />
+                <button type="button" onclick="openCameraModal(img => { TEMP_SOAL.opsi[${idx}].img=img; renderSoalModal(); })" class="p-1.5 bg-indigo-50 text-indigo-700 rounded text-xs" title="Kamera"><i class="fa-solid fa-camera"></i></button>
+                <label class="p-1.5 bg-slate-100 text-slate-700 rounded text-xs cursor-pointer" title="Upload Gambar">
+                  <i class="fa-solid fa-image"></i>
+                  <input type="file" accept="image/*" class="hidden" onchange="handleFileImageInput(this, img => { TEMP_SOAL.opsi[${idx}].img=img; renderSoalModal(); })" />
+                </label>
+              </div>
+              ${o.img ? `<div class="flex items-center gap-2 pl-7"><img src="${esc(o.img)}" class="max-h-20 rounded border" /><button type="button" onclick="TEMP_SOAL.opsi[${idx}].img='';renderSoalModal()" class="text-[11px] text-rose-600">Hapus gambar</button></div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : `
+        <div>
+          <label class="text-xs font-semibold">Pedoman Jawaban Essay (Untuk Guru)</label>
+          <textarea id="soal-essay-kunci" rows="2" class="w-full border rounded-lg p-2 text-sm mt-1">${esc(t.kunci[0] || '')}</textarea>
+        </div>
+      `}
+
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan Soal</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveSoal(e) {
+  e.preventDefault();
+  const tipe = document.getElementById('soal-tipe').value;
+  let kunci = [];
+  if (tipe === 'ESSAY') {
+    kunci = [document.getElementById('soal-essay-kunci').value.trim()];
+  } else {
+    kunci = Array.from(document.querySelectorAll('input[name="kunci_opsi"]:checked')).map(x => x.value);
+    if (kunci.length === 0) return toast('Pilih minimal satu kunci jawaban', 'warning');
+  }
+  const record = {
+    id: TEMP_SOAL.id,
+    mapel_id: APP.filterMapelGuru,
+    guru_id: APP.user.id,
+    tipe,
+    pertanyaan: document.getElementById('soal-text').value.trim(),
+    gambar_soal: TEMP_SOAL.gambar_soal,
+    opsi_json: tipe === 'ESSAY' ? '[]' : JSON.stringify(TEMP_SOAL.opsi),
+    kunci_json: JSON.stringify(kunci),
+    bobot: document.getElementById('soal-bobot').value || '1'
+  };
+  const res = await api('upsertRow', { sheet: 'Bank_Soal', record });
+  if (res.ok) { closeModal(); toast('Soal berhasil disimpan'); await syncNow(true); renderMain(); }
+}
+
+// ----- PENGATURAN SOAL / UJIAN (GURU) -----
+function renderGrUjian() {
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">Pengaturan Ujian</h2>
+          <p class="text-xs text-slate-500">Atur waktu mulai/selesai, acak soal & jawaban, anti-curang, dan pilih kelas peserta.</p>
+        </div>
+        <button onclick="openUjianForm()" class="px-3.5 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Jadwalkan Ujian</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${APP.ujians.map(u => {
+          const mapel = APP.mapels.find(m => m.id === u.mapel_id) || {};
+          const jmlSoal = APP.soals.filter(s => s.mapel_id === u.mapel_id).length;
+          return `
+            <div class="border rounded-xl p-4 space-y-2 ${u.aktif==='YA'?'border-emerald-300 bg-emerald-50/30':'bg-slate-50'}">
+              <div class="flex justify-between items-start">
+                <div>
+                  <h3 class="font-bold text-slate-800">${esc(mapel.nama_mapel || 'Mapel')}</h3>
+                  <div class="text-xs text-slate-500">${jmlSoal} Soal • Durasi ${esc(u.durasi_menit)} Menit</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.aktif==='YA'?'bg-emerald-100 text-emerald-700':'bg-slate-200 text-slate-600'}">${u.aktif==='YA'?'AKTIF':'NONAKTIF'}</span>
+              </div>
+              <div class="text-xs space-y-1 text-slate-600">
+                <div><i class="fa-regular fa-clock w-4"></i> Mulai: <b>${esc(u.waktu_mulai.replace('T',' '))}</b></div>
+                <div><i class="fa-solid fa-hourglass-end w-4"></i> Batas: <b>${esc(u.waktu_selesai.replace('T',' '))}</b></div>
+                <div><i class="fa-solid fa-users w-4"></i> Kelas: <b>${esc(u.kelas_ujian)}</b></div>
+                <div class="flex flex-wrap gap-1 pt-1">
+                  ${u.acak_soal==='YA'?'<span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px]">Acak Soal</span>':''}
+                  ${u.acak_opsi==='YA'?'<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-700 rounded text-[10px]">Acak Jawaban</span>':''}
+                  ${u.anti_curang==='YA'?`<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded text-[10px]">Anti-Curang (Maks ${esc(u.max_pelanggaran||3)}x)</span>`:''}
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-2 border-t text-xs">
+                <button onclick='openUjianForm(${JSON.stringify(u).replace(/'/g,"&#39;")})' class="text-blue-600 font-semibold">Edit</button>
+                <button onclick="deleteRecord('Pengaturan_Ujian','${u.id}')" class="text-rose-600 font-semibold">Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('') || '<div class="col-span-2 p-8 text-center text-slate-400 border rounded-xl">Belum ada jadwal ujian diatur.</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function openUjianForm(u = null) {
+  const checkedKelas = String(u?.kelas_ujian || '').split(',').map(x => x.trim());
+  const now = new Date();
+  const defStart = u?.waktu_mulai || new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const defEnd = u?.waktu_selesai || new Date(now.getTime() + 7200000 - now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+
+  openModal(u ? 'Edit Pengaturan Ujian' : 'Jadwalkan Ujian Baru', `
+    <form onsubmit="saveUjian(event)" class="space-y-3">
+      <input type="hidden" id="u-id" value="${esc(u?.id || '')}" />
+      <div>
+        <label class="text-xs font-semibold">Mata Pelajaran *</label>
+        <select id="u-mapel" required onchange="refreshUjianKelasCheckboxes()" class="w-full border rounded-lg p-2 text-sm mt-1">
+          ${APP.mapels.map(m => `<option value="${esc(m.id)}" ${u?.mapel_id===m.id?'selected':''}>${esc(m.nama_mapel)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="text-xs font-semibold">Waktu Mulai *</label><input id="u-mulai" type="datetime-local" required value="${esc(defStart)}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div><label class="text-xs font-semibold">Batas Waktu Selesai *</label><input id="u-selesai" type="datetime-local" required value="${esc(defEnd)}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-semibold">Durasi Pengerjaan (Menit) *</label><input id="u-durasi" type="number" min="5" required value="${esc(u?.durasi_menit || '60')}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div><label class="text-xs font-semibold">Status Ujian</label><select id="u-aktif" class="w-full border rounded-lg p-2 text-sm mt-1"><option value="YA" ${u?.aktif!=='TIDAK'?'selected':''}>AKTIF (Tampil di Siswa)</option><option value="TIDAK" ${u?.aktif==='TIDAK'?'selected':''}>NONAKTIF</option></select></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-slate-50 rounded-xl border text-xs">
+        <label class="flex items-center gap-2 cursor-pointer"><input id="u-acak-soal" type="checkbox" ${u?.acak_soal!=='TIDAK'?'checked':''} /> Acak Urutan Soal</label>
+        <label class="flex items-center gap-2 cursor-pointer"><input id="u-acak-opsi" type="checkbox" ${u?.acak_opsi!=='TIDAK'?'checked':''} /> Acak Pilihan Jawaban</label>
+        <label class="flex items-center gap-2 cursor-pointer text-rose-700 font-semibold"><input id="u-anticurang" type="checkbox" ${u?.anti_curang!=='TIDAK'?'checked':''} /> Mode Anti-Curang</label>
+      </div>
+      <div>
+        <label class="text-xs font-semibold">Batas Pelanggaran Pindah Tab (Anti-Curang)</label>
+        <input id="u-maxp" type="number" min="1" max="10" value="${esc(u?.max_pelanggaran || '3')}" class="w-full border rounded-lg p-2 text-sm mt-1" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold block mb-1">Pilih Kelas Peserta Ujian *</label>
+        <div id="u-kelas-box" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 border rounded-lg bg-slate-50"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan Pengaturan</button>
+      </div>
+    </form>
+  `);
+  window._tempCheckedUjianKelas = checkedKelas;
+  refreshUjianKelasCheckboxes();
+}
+
+function refreshUjianKelasCheckboxes() {
+  const mid = document.getElementById('u-mapel')?.value;
+  const mapel = APP.mapels.find(m => m.id === mid);
+  const avail = mapel ? String(mapel.kelas_list || '').split(',').map(x => x.trim()).filter(Boolean) : APP.kelas.map(k => k.nama_kelas);
+  const checked = window._tempCheckedUjianKelas || [];
+  document.getElementById('u-kelas-box').innerHTML = avail.map(k => `
+    <label class="flex items-center gap-2 text-xs bg-white p-2 rounded border cursor-pointer">
+      <input type="checkbox" class="chk-ujian-kelas" value="${esc(k)}" ${checked.length===0 || checked.includes(k)?'checked':''} />
+      <span>${esc(k)}</span>
+    </label>
+  `).join('');
+}
+
+async function saveUjian(e) {
+  e.preventDefault();
+  const kelasUjian = Array.from(document.querySelectorAll('.chk-ujian-kelas:checked')).map(c => c.value).join(', ');
+  if (!kelasUjian) return toast('Pilih minimal 1 kelas peserta', 'warning');
+  const record = {
+    id: document.getElementById('u-id').value,
+    mapel_id: document.getElementById('u-mapel').value,
+    guru_id: APP.user.id,
+    waktu_mulai: document.getElementById('u-mulai').value,
+    waktu_selesai: document.getElementById('u-selesai').value,
+    durasi_menit: document.getElementById('u-durasi').value,
+    acak_soal: document.getElementById('u-acak-soal').checked ? 'YA' : 'TIDAK',
+    acak_opsi: document.getElementById('u-acak-opsi').checked ? 'YA' : 'TIDAK',
+    anti_curang: document.getElementById('u-anticurang').checked ? 'YA' : 'TIDAK',
+    max_pelanggaran: document.getElementById('u-maxp').value,
+    kelas_ujian: kelasUjian,
+    aktif: document.getElementById('u-aktif').value
+  };
+  const res = await api('upsertRow', { sheet: 'Pengaturan_Ujian', record });
+  if (res.ok) { closeModal(); toast('Pengaturan ujian tersimpan'); await syncNow(true); renderMain(); }
+}
+
+// ----- REKAP NILAI GURU + ANALISIS BUTIR SOAL + EKSPOR EXCEL -----
+function renderGrRekap() {
+  if (!APP.filterRekapMapel && APP.mapels.length > 0) APP.filterRekapMapel = APP.mapels[0].id;
+  const fm = APP.filterRekapMapel;
+  const fk = APP.filterRekapKelas;
+  const rows = APP.nilais.filter(n => (!fm || n.mapel_id === fm) && (!fk || n.kelas === fk));
+
+  // Hitung Analisis Butir Soal untuk mapel terpilih
+  const soalsMapel = APP.soals.filter(s => s.mapel_id === fm);
+  const analisis = soalsMapel.map((s, i) => {
+    let total = 0, benar = 0;
+    rows.forEach(r => {
+      try {
+        const det = JSON.parse(r.detail_jawaban_json || '[]');
+        const item = det.find(d => d.soal_id === s.id);
+        if (item) { total++; if (item.benar) benar++; }
+      } catch (e) {}
+    });
+    const p = total > 0 ? (benar / total) : 0;
+    const kat = total === 0 ? '-' : p >= 0.7 ? 'Mudah' : p >= 0.3 ? 'Sedang' : 'Sukar';
+    return { no: i + 1, tipe: s.tipe, total, benar, salah: total - benar, persen: (p * 100).toFixed(1), kat };
+  });
+
+  return `
+    <div class="space-y-6">
+      <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-bold">Rekap Nilai Siswa (Guru)</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="printKolektif('guru')" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i> PDF / Cetak Kolektif</button>
+            <button onclick="exportRekapExcel()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-file-excel mr-1"></i> Ekspor Excel</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 text-xs">
+          <select onchange="APP.filterRekapMapel=this.value;renderMain()" class="border rounded-lg px-2.5 py-1.5">
+            ${APP.mapels.map(m => `<option value="${esc(m.id)}" ${fm===m.id?'selected':''}>${esc(m.nama_mapel)}</option>`).join('')}
+          </select>
+          <select onchange="APP.filterRekapKelas=this.value;renderMain()" class="border rounded-lg px-2.5 py-1.5">
+            <option value="">Semua Kelas</option>
+            ${APP.kelas.map(k => `<option value="${esc(k.nama_kelas)}" ${fk===k.nama_kelas?'selected':''}>${esc(k.nama_kelas)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-50 text-[11px] uppercase text-slate-600">
+              <tr><th class="p-2.5 border-b">No</th><th class="p-2.5 border-b">Siswa</th><th class="p-2.5 border-b">Kelas</th><th class="p-2.5 border-b">PG/MCMA</th><th class="p-2.5 border-b">Essay</th><th class="p-2.5 border-b">Nilai Akhir</th><th class="p-2.5 border-b text-right">Aksi</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map((n, i) => `
+                <tr class="border-b hover:bg-slate-50">
+                  <td class="p-2.5">${i + 1}</td>
+                  <td class="p-2.5"><div class="font-semibold">${esc(n.siswa_nama)}</div><div class="text-[11px] text-slate-400">NIS: ${esc(n.nis)}</div></td>
+                  <td class="p-2.5">${esc(n.kelas)}</td>
+                  <td class="p-2.5">${esc(n.nilai_pg)}</td>
+                  <td class="p-2.5">${esc(n.nilai_essay)}</td>
+                  <td class="p-2.5 font-bold text-blue-700">${esc(n.nilai_akhir)}</td>
+                  <td class="p-2.5 text-right whitespace-nowrap space-x-2">
+                    <button onclick='openEditNilaiModal(${JSON.stringify(n).replace(/'/g,"&#39;")})' class="text-amber-600 hover:underline">Koreksi/Bukti</button>
+                    <button onclick='printIndividu(${JSON.stringify(n).replace(/'/g,"&#39;")}, "guru")' class="text-blue-600 hover:underline">PDF/Cetak</button>
+                  </td>
+                </tr>
+              `).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada hasil ujian siswa.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ANALISIS BUTIR SOAL -->
+      <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-3">
+        <h3 class="text-base font-bold flex items-center gap-2"><i class="fa-solid fa-microscope text-indigo-600"></i> Analisis Butir Soal</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-50 text-[11px] uppercase text-slate-600">
+              <tr><th class="p-2 border-b">No Soal</th><th class="p-2 border-b">Tipe</th><th class="p-2 border-b">Peserta</th><th class="p-2 border-b text-emerald-700">Benar</th><th class="p-2 border-b text-rose-700">Salah</th><th class="p-2 border-b">Daya Serap (%)</th><th class="p-2 border-b">Tingkat Kesukaran</th></tr>
+            </thead>
+            <tbody>
+              ${analisis.map(a => `
+                <tr class="border-b">
+                  <td class="p-2 font-bold">Soal #${a.no}</td>
+                  <td class="p-2">${esc(a.tipe)}</td>
+                  <td class="p-2">${a.total}</td>
+                  <td class="p-2 text-emerald-700 font-semibold">${a.benar}</td>
+                  <td class="p-2 text-rose-700 font-semibold">${a.salah}</td>
+                  <td class="p-2">
+                    <div class="flex items-center gap-2">
+                      <div class="w-20 bg-slate-200 rounded-full h-2"><div class="bg-blue-600 h-2 rounded-full" style="width:${a.persen}%"></div></div>
+                      <span>${a.persen}%</span>
+                    </div>
+                  </td>
+                  <td class="p-2"><span class="px-2 py-0.5 rounded text-xs font-semibold ${a.kat==='Mudah'?'bg-emerald-100 text-emerald-700':a.kat==='Sedang'?'bg-amber-100 text-amber-700':a.kat==='Sukar'?'bg-rose-100 text-rose-700':'bg-slate-100'}">${a.kat}</span></td>
+                </tr>
+              `).join('') || `<tr><td colspan="7" class="p-4 text-center text-slate-400">Pilih mapel yang memiliki soal untuk melihat analisis.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Edit Nilai & Lihat Bukti Perhitungan Manual / Jawaban Essay
+function openEditNilaiModal(n) {
+  const details = JSON.parse(n.detail_jawaban_json || '[]');
+  const fotos = JSON.parse(n.bukti_foto_json || '{}');
+  const essayItems = details.filter(d => d.tipe === 'ESSAY');
+
+  openModal('Edit Nilai & Bukti Pengerjaan - ' + n.siswa_nama, `
+    <form onsubmit="saveEditNilai(event,'${n.id}')" class="space-y-4">
+      <div class="grid grid-cols-3 gap-3">
+        <div><label class="text-xs font-semibold">Nilai PG/MCMA</label><input id="en-pg" type="number" step="0.01" value="${esc(n.nilai_pg)}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div><label class="text-xs font-semibold">Nilai Essay</label><input id="en-es" type="number" step="0.01" value="${esc(n.nilai_essay)}" class="w-full border rounded-lg p-2 text-sm mt-1" /></div>
+        <div><label class="text-xs font-semibold">Nilai Akhir</label><input id="en-ak" type="number" step="0.01" value="${esc(n.nilai_akhir)}" class="w-full border rounded-lg p-2 text-sm mt-1 font-bold text-blue-700" /></div>
+      </div>
+
+      ${essayItems.length ? `
+        <div class="space-y-2 border-t pt-3">
+          <div class="text-xs font-bold text-slate-700">Jawaban Essay Siswa:</div>
+          ${essayItems.map(es => `<div class="p-2.5 bg-slate-50 border rounded-lg text-xs"><b>Soal #${es.no}:</b> ${esc(es.jawaban || '(Kosong)')}</div>`).join('')}
+        </div>
+      ` : ''}
+
+      ${Object.keys(fotos).length ? `
+        <div class="space-y-2 border-t pt-3">
+          <div class="text-xs font-bold text-slate-700">Bukti Foto Perhitungan Manual Siswa:</div>
+          <div class="grid grid-cols-2 gap-3">
+            ${Object.entries(fotos).map(([sid, url]) => `<a href="${esc(url)}" target="_blank" class="block border rounded-lg p-1 bg-white"><img src="${esc(url)}" class="w-full h-36 object-contain" /></a>`).join('')}
+          </div>
+        </div>
+      ` : '<div class="text-xs text-slate-400 italic">Tidak ada lampiran foto perhitungan manual.</div>'}
+
+      <div class="flex justify-end gap-2 pt-3 border-t">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Tutup</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan Perubahan Nilai</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveEditNilai(e, id) {
+  e.preventDefault();
+  const res = await api('updateNilai', {
+    id,
+    nilai_pg: document.getElementById('en-pg').value,
+    nilai_essay: document.getElementById('en-es').value,
+    nilai_akhir: document.getElementById('en-ak').value
+  });
+  if (res.ok) { closeModal(); toast('Nilai diperbarui di Spreadsheet'); await syncNow(true); renderMain(); }
+}
+
+// =========================================================================
+// 3. FITUR SISWA
+// =========================================================================
+
+function renderSwDashboard() {
+  const now = new Date();
+  const kelasInfo = APP.kelas.find(k => k.nama_kelas === APP.user.kelas) || {};
+
+  return `
+    <div class="space-y-6">
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-5 rounded-2xl shadow">
+        <div class="text-xs text-blue-100">Peserta Ujian</div>
+        <h2 class="text-xl font-bold mt-0.5">${esc(APP.user.nama)}</h2>
+        <div class="text-xs text-blue-100 mt-1">NIS: ${esc(APP.user.nis)} • Kelas: <b>${esc(APP.user.kelas)}</b> • Wali Kelas: ${esc(kelasInfo.walikelas_nama || '-')}</div>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-bold text-slate-800">Daftar Ujian Aktif</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${APP.ujians.map(u => {
+            const mapel = APP.mapels.find(m => m.id === u.mapel_id) || {};
+            const sudah = APP.nilais.find(n => n.mapel_id === u.mapel_id);
+            const mulai = new Date(u.waktu_mulai);
+            const selesai = new Date(u.waktu_selesai);
+            const inWindow = now >= mulai && now <= selesai;
+            return `
+              <div class="bg-white border rounded-2xl p-4 shadow-xs flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex justify-between items-start">
+                    <h4 class="font-bold text-slate-800">${esc(mapel.nama_mapel || 'Ujian')}</h4>
+                    ${sudah ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[11px] font-bold">SELESAI</span>' :
+                      inWindow ? '<span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[11px] font-bold">TERBUKA</span>' :
+                      '<span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full text-[11px] font-bold">BELUM/DITUTUP</span>'}
+                  </div>
+                  <div class="text-xs text-slate-500 mt-1">Guru: ${esc(mapel.guru_nama || '-')}</div>
+                  <div class="text-xs text-slate-500 mt-1">Durasi: <b>${esc(u.durasi_menit)} Menit</b> • Batas: ${esc(u.waktu_selesai.replace('T',' '))}</div>
+                </div>
+                <div>
+                  ${sudah ? `
+                    <div class="flex items-center justify-between bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                      <span class="text-xs font-semibold text-emerald-800">Nilai Anda: <b class="text-base">${esc(sudah.nilai_akhir)}</b></span>
+                      <button onclick='printIndividu(${JSON.stringify(sudah).replace(/'/g,"&#39;")}, "siswa")' class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-semibold">PDF / Cetak</button>
+                    </div>
+                  ` : inWindow ? `
+                    <button onclick="promptTokenUjian('${u.id}')" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow">
+                      <i class="fa-solid fa-play mr-1"></i> Mulai Mengerjakan
+                    </button>
+                  ` : `<button disabled class="w-full py-2 bg-slate-200 text-slate-500 rounded-xl text-xs font-semibold cursor-not-allowed">Di Luar Jadwal Ujian</button>`}
+                </div>
+              </div>
+            `;
+          }).join('') || '<div class="col-span-2 bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">Belum ada ujian aktif untuk kelas Anda.</div>'}
+        </div>
+      </div>
+
+      ${renderSwNilai(true)}
+    </div>
+  `;
+}
+
+function renderSwNilai(embedded = false) {
+  return `
+    <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-bold text-slate-800">${embedded ? 'Riwayat Nilai di Dashboard' : 'Nilai Hasil Ulangan Saya'}</h3>
+        ${APP.nilais.length ? `
+          <button onclick="printTranskripSiswa()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold">
+            <i class="fa-solid fa-file-pdf mr-1"></i> PDF / Cetak Semua Mapel (Wali Kelas)
+          </button>
+        ` : ''}
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-50 text-[11px] uppercase text-slate-600">
+            <tr><th class="p-2.5 border-b">Mata Pelajaran</th><th class="p-2.5 border-b">Guru Mapel</th><th class="p-2.5 border-b">Nilai</th><th class="p-2.5 border-b text-right">Cetak / PDF</th></tr>
+          </thead>
+          <tbody>
+            ${APP.nilais.map(n => `
+              <tr class="border-b">
+                <td class="p-2.5 font-semibold">${esc(n.mapel_nama)}</td>
+                <td class="p-2.5">${esc(n.guru_nama)}</td>
+                <td class="p-2.5 font-bold text-blue-700 text-base">${esc(n.nilai_akhir)}</td>
+                <td class="p-2.5 text-right">
+                  <button onclick='printIndividu(${JSON.stringify(n).replace(/'/g,"&#39;")}, "siswa")' class="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-xs font-semibold">PDF / Cetak Mapel</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada hasil ulangan.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ----- TOKEN & RUANG UJIAN SISWA (1 SOAL PER HALAMAN, KAMERA BUKTI, YAKIN/RAGU, ANTI-CURANG) -----
+function promptTokenUjian(ujianId) {
+  openModal('Masukkan Token Ujian', `
+    <form onsubmit="verifyTokenAndStart(event,'${ujianId}')" class="space-y-4">
+      <p class="text-xs text-slate-600">Minta kode token ujian aktif kepada Operator atau Pengawas Ruangan.</p>
+      <input id="inp-token" type="text" required placeholder="KODE TOKEN" class="w-full border-2 border-blue-300 rounded-xl p-3 text-center text-xl font-mono font-bold uppercase tracking-widest outline-none focus:border-blue-600" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold">Mulai Ujian</button>
+      </div>
+    </form>
+  `);
+}
+
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function verifyTokenAndStart(e, ujianId) {
+  e.preventDefault();
+  const entered = document.getElementById('inp-token').value.trim().toUpperCase();
+  if (btoa(entered) !== APP.tokenValidHash) {
+    return toast('Token ujian salah! Periksa kembali.', 'error');
+  }
+  const ujian = APP.ujians.find(u => u.id === ujianId);
+  let soals = APP.soals.filter(s => s.mapel_id === ujian.mapel_id).map(s => {
+    let opsi = JSON.parse(s.opsi_json || '[]');
+    if (ujian.acak_opsi === 'YA' && s.tipe !== 'ESSAY') opsi = shuffleArr(opsi);
+    return { ...s, opsi };
+  });
+  if (soals.length === 0) return toast('Belum ada butir soal pada ujian ini.', 'warning');
+  if (ujian.acak_soal === 'YA') soals = shuffleArr(soals);
+
+  closeModal();
+  APP.exam = {
+    ujian,
+    mapel: APP.mapels.find(m => m.id === ujian.mapel_id) || {},
+    soals,
+    idx: 0,
+    answers: {},      // soal_id -> value / array
+    flags: {},        // soal_id -> 'yakin' | 'ragu'
+    buktiFotos: {},   // soal_id -> base64
+    remainingSec: Number(ujian.durasi_menit || 60) * 60,
+    violations: 0
+  };
+
+  if (ujian.anti_curang === 'YA') enableAntiCheat();
+  startExamTimer();
+  renderExamPage();
+}
+
+function enableAntiCheat() {
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+  window._antiCheatHandler = () => {
+    if (!APP.exam || APP.exam.ujian.anti_curang !== 'YA') return;
+    if (document.hidden) {
+      APP.exam.violations++;
+      const maxP = Number(APP.exam.ujian.max_pelanggaran || 3);
+      toast(`PERINGATAN ANTI-CURANG! Terdeteksi keluar halaman (${APP.exam.violations}/${maxP})`, 'error');
+      if (APP.exam.violations >= maxP) {
+        toast('Batas pelanggaran tercapai! Ujian dikumpulkan otomatis.', 'error');
+        finishExam(true, 'AUTO_SUBMIT_CURANG');
+      }
+    }
+  };
+  document.addEventListener('visibilitychange', window._antiCheatHandler);
+}
+
+function disableAntiCheat() {
+  if (window._antiCheatHandler) {
+    document.removeEventListener('visibilitychange', window._antiCheatHandler);
+    window._antiCheatHandler = null;
+  }
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function startExamTimer() {
+  if (APP.examTimer) clearInterval(APP.examTimer);
+  APP.examTimer = setInterval(() => {
+    if (!APP.exam) return clearInterval(APP.examTimer);
+    APP.exam.remainingSec--;
+    const tEl = document.getElementById('exam-timer');
+    if (tEl) {
+      const m = Math.floor(APP.exam.remainingSec / 60);
+      const s = APP.exam.remainingSec % 60;
+      tEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+    if (APP.exam.remainingSec <= 0) {
+      clearInterval(APP.examTimer);
+      toast('Waktu ujian habis! Jawaban dikirim otomatis.', 'warning');
+      finishExam(true, 'WAKTU_HABIS');
+    }
+  }, 1000);
+}
+
+function renderExamPage() {
+  const ex = APP.exam;
+  const s = ex.soals[ex.idx];
+  const ans = ex.answers[s.id];
+  const flag = ex.flags[s.id] || '';
+  const foto = ex.buktiFotos[s.id] || '';
+  const m = Math.floor(ex.remainingSec / 60), sec = ex.remainingSec % 60;
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="max-w-4xl mx-auto space-y-4 ${ex.ujian.anti_curang==='YA'?'no-select':''}" oncontextmenu="${ex.ujian.anti_curang==='YA'?'return false':''}">
+      <!-- HEADER UJIAN -->
+      <div class="bg-white rounded-2xl border p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs text-slate-500">${esc(ex.mapel.nama_mapel)} • Soal ${ex.idx + 1} dari ${ex.soals.length}</div>
+          <div class="text-sm font-bold text-slate-800">Tipe: ${s.tipe==='MCMA'?'Pilihan Ganda Kompleks (Bisa pilih >1)':s.tipe==='PG'?'Pilihan Ganda':'Essay / Uraian'}</div>
+        </div>
+        <div class="flex items-center gap-3">
+          ${ex.ujian.anti_curang==='YA'?`<span class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold"><i class="fa-solid fa-shield-halved"></i> Anti-Curang (${ex.violations}/${ex.ujian.max_pelanggaran})</span>`:''}
+          <div class="px-3.5 py-1.5 bg-slate-900 text-white rounded-xl font-mono font-bold text-base">
+            <i class="fa-regular fa-clock mr-1 text-amber-400"></i><span id="exam-timer">${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU SOAL (1 PER HALAMAN) -->
+      <div class="bg-white rounded-2xl border p-5 sm:p-6 shadow-xs space-y-5">
+        <div class="text-base leading-relaxed font-medium text-slate-800">${s.pertanyaan}</div>
+        ${s.gambar_soal ? `<img src="${esc(s.gambar_soal)}" class="max-h-72 rounded-xl border p-1 mx-auto" />` : ''}
+
+        <!-- AREA JAWABAN -->
+        <div class="space-y-2.5">
+          ${s.tipe === 'PG' ? s.opsi.map(o => `
+            <label onclick="setExamAnswer('${s.id}','${o.key}','PG')" class="flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition ${ans===o.key?'border-blue-600 bg-blue-50':'border-slate-200 hover:bg-slate-50'}">
+              <input type="radio" name="ans_pg" ${ans===o.key?'checked':''} class="mt-1 accent-blue-600" />
+              <div class="flex-1 text-sm">
+                <div><b class="mr-1">${esc(o.key)}.</b> ${o.text || ''}</div>
+                ${o.img ? `<img src="${esc(o.img)}" class="max-h-36 mt-2 rounded border bg-white" />` : ''}
+              </div>
+            </label>
+          `).join('') : s.tipe === 'MCMA' ? s.opsi.map(o => {
+            const arr = Array.isArray(ans) ? ans : [];
+            const checked = arr.includes(o.key);
+            return `
+              <label onclick="setExamAnswer('${s.id}','${o.key}','MCMA')" class="flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition ${checked?'border-indigo-600 bg-indigo-50':'border-slate-200 hover:bg-slate-50'}">
+                <input type="checkbox" ${checked?'checked':''} class="mt-1 accent-indigo-600" />
+                <div class="flex-1 text-sm">
+                  <div><b class="mr-1">${esc(o.key)}.</b> ${o.text || ''}</div>
+                  ${o.img ? `<img src="${esc(o.img)}" class="max-h-36 mt-2 rounded border bg-white" />` : ''}
+                </div>
+              </label>
+            `;
+          }).join('') : `
+            <textarea rows="5" oninput="APP.exam.answers['${s.id}']=this.value" placeholder="Tuliskan jawaban uraian Anda di sini..." class="w-full border-2 border-slate-200 focus:border-blue-500 rounded-xl p-3 text-sm outline-none">${esc(ans || '')}</textarea>
+          `}
+        </div>
+
+        <!-- BUKTI PERHITUNGAN MANUAL (KAMERA / UPLOAD) -->
+        <div class="p-3.5 bg-slate-50 rounded-xl border space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-700"><i class="fa-solid fa-paperclip mr-1"></i> Bukti Perhitungan Manual / Coretan (Opsional)</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="openCameraModal(img => { APP.exam.buktiFotos['${s.id}']=img; renderExamPage(); })" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-camera mr-1"></i> Kamera Langsung</button>
+              <label class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-upload mr-1"></i> Upload Foto
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFileImageInput(this, img => { APP.exam.buktiFotos['${s.id}']=img; renderExamPage(); })" />
+              </label>
+            </div>
+          </div>
+          ${foto ? `<div class="flex items-center gap-3 pt-1"><img src="${esc(foto)}" class="max-h-32 rounded-lg border bg-white p-1" /><button onclick="delete APP.exam.buktiFotos['${s.id}'];renderExamPage()" class="text-xs text-rose-600 font-semibold">Hapus Foto</button></div>` : ''}
+        </div>
+
+        <!-- TOMBOL YAKIN / RAGU & NAVIGASI -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t">
+          <button onclick="navExam(-1)" ${ex.idx===0?'disabled':''} class="px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-xl text-xs sm:text-sm font-semibold">
+            <i class="fa-solid fa-chevron-left mr-1"></i> Sebelumnya
+          </button>
+
+          <div class="flex gap-2">
+            <button onclick="setExamFlag('${s.id}','yakin')" class="px-3.5 py-2 rounded-xl text-xs font-bold border-2 transition ${flag==='yakin'?'bg-emerald-600 text-white border-emerald-600':'bg-white text-emerald-700 border-emerald-300'}">
+              <i class="fa-solid fa-circle-check mr-1"></i> Yakin
+            </button>
+            <button onclick="setExamFlag('${s.id}','ragu')" class="px-3.5 py-2 rounded-xl text-xs font-bold border-2 transition ${flag==='ragu'?'bg-amber-500 text-white border-amber-500':'bg-white text-amber-700 border-amber-300'}">
+              <i class="fa-solid fa-circle-question mr-1"></i> Ragu-ragu
+            </button>
+          </div>
+
+          ${ex.idx < ex.soals.length - 1 ? `
+            <button onclick="navExam(1)" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold">
+              Selanjutnya <i class="fa-solid fa-chevron-right ml-1"></i>
+            </button>
+          ` : `
+            <button onclick="finishExam(false)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow">
+              <i class="fa-solid fa-paper-plane mr-1"></i> Selesai & Kumpulkan
+            </button>
+          `}
+        </div>
+      </div>
+
+      <!-- PANEL NOMOR SOAL -->
+      <div class="bg-white rounded-2xl border p-4 shadow-xs space-y-2">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-slate-700">Navigasi Nomor Soal</span>
+          <div class="flex gap-3 text-[11px]">
+            <span><span class="inline-block w-3 h-3 rounded bg-emerald-500 align-middle"></span> Yakin</span>
+            <span><span class="inline-block w-3 h-3 rounded bg-amber-400 align-middle"></span> Ragu</span>
+            <span><span class="inline-block w-3 h-3 rounded bg-blue-500 align-middle"></span> Terjawab</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-6 sm:grid-cols-10 gap-2">
+          ${ex.soals.map((item, i) => {
+            const hasAns = ex.answers[item.id] && (Array.isArray(ex.answers[item.id]) ? ex.answers[item.id].length > 0 : String(ex.answers[item.id]).trim() !== '');
+            const fl = ex.flags[item.id];
+            let cls = 'bg-slate-100 text-slate-700 border-slate-200';
+            if (fl === 'ragu') cls = 'bg-amber-400 text-white border-amber-500';
+            else if (fl === 'yakin') cls = 'bg-emerald-500 text-white border-emerald-600';
+            else if (hasAns) cls = 'bg-blue-500 text-white border-blue-600';
+            if (i === ex.idx) cls += ' ring-2 ring-slate-900';
+            return `<button onclick="APP.exam.idx=${i};renderExamPage()" class="py-2 rounded-lg text-xs font-bold border ${cls}">${i + 1}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  typesetMath();
+}
+
+function setExamAnswer(soalId, val, tipe) {
+  if (tipe === 'PG') {
+    APP.exam.answers[soalId] = val;
+  } else if (tipe === 'MCMA') {
+    const arr = Array.isArray(APP.exam.answers[soalId]) ? [...APP.exam.answers[soalId]] : [];
+    const idx = arr.indexOf(val);
+    if (idx === -1) arr.push(val); else arr.splice(idx, 1);
+    APP.exam.answers[soalId] = arr;
+  }
+  if (!APP.exam.flags[soalId]) APP.exam.flags[soalId] = 'yakin';
+  renderExamPage();
+}
+
+function setExamFlag(soalId, flag) {
+  APP.exam.flags[soalId] = flag;
+  renderExamPage();
+}
+
+function navExam(delta) {
+  const next = APP.exam.idx + delta;
+  if (next >= 0 && next < APP.exam.soals.length) {
+    APP.exam.idx = next;
+    renderExamPage();
+  }
+}
+
+async function finishExam(forced = false, statusUjian = 'SELESAI') {
+  if (!forced) {
+    const raguCount = Object.values(APP.exam.flags).filter(f => f === 'ragu').length;
+    const msg = raguCount > 0 ? `Masih ada ${raguCount} soal berstatus RAGU-RAGU. Tetap kumpulkan jawaban?` : 'Yakin ingin mengakhiri dan mengumpulkan ujian sekarang?';
+    if (!confirm(msg)) return;
+  }
+  clearInterval(APP.examTimer);
+  disableAntiCheat();
+
+  const res = await api('submitUjian', {
+    siswa: APP.user,
+    mapelId: APP.exam.ujian.mapel_id,
+    answers: APP.exam.answers,
+    buktiFotos: APP.exam.buktiFotos,
+    statusUjian
+  });
+
+  APP.exam = null;
+  if (res.ok) {
+    await syncNow(true);
+    APP.tab = 'sw-dashboard';
+    buildSidebar();
+    renderMain();
+    // Tampilkan langsung hasil ulangan
+    const h = res.hasil;
+    openModal('Hasil Ujian Anda', `
+      <div class="text-center space-y-4 py-3">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-3xl"><i class="fa-solid fa-trophy"></i></div>
+        <div>
+          <div class="text-xs text-slate-500 uppercase">Mata Pelajaran</div>
+          <div class="text-lg font-bold">${esc(h.mapel_nama)}</div>
+        </div>
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 inline-block min-w-[180px]">
+          <div class="text-xs text-blue-600 font-semibold">NILAI AKHIR</div>
+          <div class="text-4xl font-black text-blue-700">${esc(h.nilai_akhir)}</div>
+        </div>
+        <div class="text-xs text-slate-500">Guru Pengampu: <b>${esc(h.guru_nama)}</b></div>
+        <div class="flex justify-center gap-2 pt-2">
+          <button onclick='closeModal();printIndividu(${JSON.stringify(h).replace(/'/g,"&#39;")}, "siswa")' class="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-file-pdf mr-1"></i> Cetak / Download PDF</button>
+          <button onclick="closeModal()" class="px-4 py-2 bg-slate-200 rounded-xl text-xs font-semibold">Ke Dashboard</button>
+        </div>
+      </div>
+    `);
+  }
+}
+
+// =========================================================================
+// 4. CETAK LANGSUNG, DOWNLOAD PDF, IMPOR/EKSPOR EXCEL & PAGINATION
+// =========================================================================
+
+function kopSuratHTML() {
+  const c = APP.config;
+  return `
+    <div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:16px;">
+      ${c.logo_url ? `<img src="${esc(c.logo_url)}" style="width:64px;height:64px;object-fit:contain;" crossorigin="anonymous" />` : ''}
+      <div style="flex:1;text-align:center;">
+        <div style="font-size:18px;font-weight:800;text-transform:uppercase;">${esc(c.nama_sekolah || 'CBT PRO ONLINE')}</div>
+        <div style="font-size:12px;color:#475569;">${esc(c.alamat_sekolah || '')}</div>
+      </div>
+    </div>
+  `;
+}
+
+function showPrintPreview(title, filename, html) {
+  APP.pdfFilename = filename;
+  document.getElementById('print-modal-title').textContent = title;
+  document.getElementById('print-area').innerHTML = html;
+  document.getElementById('modal-print').classList.remove('hidden');
+}
+
+function downloadActivePDF() {
+  const el = document.getElementById('print-area');
+  html2pdf().set({
+    margin: 10,
+    filename: APP.pdfFilename,
+    image: { type: 'jpeg', quality: 0.96 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  }).from(el).save();
+}
+
+// PDF/Cetak Individu: Operator (Guru Mapel + Wali Kelas), Guru & Siswa Per Mapel (Guru Mapel)
+function printIndividu(n, mode) {
+  const tgl = new Date(n.timestamp || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const ttdHTML = mode === 'operator' ? `
+    <div style="display:flex;justify-content:space-between;margin-top:36px;font-size:12px;">
+      <div style="text-align:center;width:45%;">Wali Kelas,<br/><br/><br/><br/><b><u>${esc(n.walikelas_nama || '-')}</u></b></div>
+      <div style="text-align:center;width:45%;">${tgl}<br/>Guru Mata Pelajaran,<br/><br/><br/><b><u>${esc(n.guru_nama || '-')}</u></b></div>
+    </div>
+  ` : `
+    <div style="display:flex;justify-content:flex-end;margin-top:36px;font-size:12px;">
+      <div style="text-align:center;width:45%;">${tgl}<br/>Guru Mata Pelajaran,<br/><br/><br/><b><u>${esc(n.guru_nama || '-')}</u></b></div>
+    </div>
+  `;
+
+  showPrintPreview(
+    'Laporan Hasil Ujian Individu',
+    `Nilai_${n.siswa_nama}_${n.mapel_nama}.pdf`,
+    `${kopSuratHTML()}
+    <h3 style="text-align:center;font-weight:700;font-size:15px;margin-bottom:14px;">LAPORAN HASIL UJIAN INDIVIDU</h3>
+    <table style="width:100%;font-size:13px;margin-bottom:16px;">
+      <tr><td style="width:30%;padding:4px 0;">Nama Siswa</td><td>: <b>${esc(n.siswa_nama)}</b></td></tr>
+      <tr><td style="padding:4px 0;">NIS</td><td>: ${esc(n.nis)}</td></tr>
+      <tr><td style="padding:4px 0;">Kelas</td><td>: ${esc(n.kelas)}</td></tr>
+      <tr><td style="padding:4px 0;">Mata Pelajaran</td><td>: <b>${esc(n.mapel_nama)}</b></td></tr>
+      <tr><td style="padding:4px 0;">Guru Mata Pelajaran</td><td>: ${esc(n.guru_nama)}</td></tr>
+      ${mode==='operator'?`<tr><td style="padding:4px 0;">Wali Kelas</td><td>: ${esc(n.walikelas_nama)}</td></tr>`:''}
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center;">
+      <tr style="background:#f1f5f9;">
+        <th style="border:1px solid #cbd5e1;padding:8px;">Nilai PG / MCMA</th>
+        <th style="border:1px solid #cbd5e1;padding:8px;">Nilai Essay</th>
+        <th style="border:1px solid #cbd5e1;padding:8px;">Nilai Akhir</th>
+      </tr>
+      <tr>
+        <td style="border:1px solid #cbd5e1;padding:10px;">${esc(n.nilai_pg)}</td>
+        <td style="border:1px solid #cbd5e1;padding:10px;">${esc(n.nilai_essay)}</td>
+        <td style="border:1px solid #cbd5e1;padding:10px;font-size:18px;font-weight:800;">${esc(n.nilai_akhir)}</td>
+      </tr>
+    </table>
+    ${ttdHTML}`
+  );
+}
+
+// PDF/Cetak Semua Mapel untuk Siswa (Tertera Nama Wali Kelas)
+function printTranskripSiswa() {
+  const kObj = APP.kelas.find(k => k.nama_kelas === APP.user.kelas) || {};
+  const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const avg = APP.nilais.length ? (APP.nilais.reduce((a, b) => a + Number(b.nilai_akhir || 0), 0) / APP.nilais.length).toFixed(2) : 0;
+
+  showPrintPreview(
+    'Transkrip Nilai Semua Mapel',
+    `Transkrip_${APP.user.nama}.pdf`,
+    `${kopSuratHTML()}
+    <h3 style="text-align:center;font-weight:700;font-size:15px;margin-bottom:14px;">REKAPITULASI NILAI SEMUA MATA PELAJARAN</h3>
+    <table style="width:100%;font-size:13px;margin-bottom:14px;">
+      <tr><td style="width:28%;padding:3px 0;">Nama Siswa</td><td>: <b>${esc(APP.user.nama)}</b></td></tr>
+      <tr><td style="padding:3px 0;">NIS / Kelas</td><td>: ${esc(APP.user.nis)} / ${esc(APP.user.kelas)}</td></tr>
+      <tr><td style="padding:3px 0;">Wali Kelas</td><td>: ${esc(kObj.walikelas_nama || '-')}</td></tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead><tr style="background:#f1f5f9;">
+        <th style="border:1px solid #cbd5e1;padding:6px;">No</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Mata Pelajaran</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Guru Pengampu</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;">Nilai Akhir</th>
+      </tr></thead>
+      <tbody>
+        ${APP.nilais.map((n, i) => `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${i + 1}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${esc(n.mapel_nama)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${esc(n.guru_nama)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${esc(n.nilai_akhir)}</td>
+          </tr>
+        `).join('')}
+        <tr style="background:#f8fafc;font-weight:700;">
+          <td colspan="3" style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Rata-rata</td>
+          <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${avg}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="display:flex;justify-content:flex-end;margin-top:34px;font-size:12px;">
+      <div style="text-align:center;width:45%;">${tgl}<br/>Wali Kelas,<br/><br/><br/><b><u>${esc(kObj.walikelas_nama || '-')}</u></b></div>
+    </div>`
+  );
+}
+
+// PDF/Cetak Kolektif (Guru / Operator)
+function printKolektif(role) {
+  const fk = APP.filterRekapKelas;
+  const fm = APP.filterRekapMapel;
+  const rows = APP.nilais.filter(n => (!fk || n.kelas === fk) && (!fm || n.mapel_id === fm));
+  const mapelObj = APP.mapels.find(m => m.id === fm);
+  const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const penandatangan = role === 'guru' ? (APP.user.nama) : (mapelObj?.guru_nama || APP.config.kepala_sekolah || 'Operator');
+  const jabatan = role === 'guru' ? 'Guru Mata Pelajaran' : (mapelObj ? 'Guru Mata Pelajaran' : 'Kepala Sekolah / Operator');
+
+  showPrintPreview(
+    'Rekap Nilai Kolektif',
+    `Rekap_Kolektif_${fk||'SemuaKelas'}.pdf`,
+    `${kopSuratHTML()}
+    <h3 style="text-align:center;font-weight:700;font-size:15px;margin-bottom:4px;">DAFTAR NILAI KOLEKTIF UJIAN</h3>
+    <div style="text-align:center;font-size:12px;margin-bottom:14px;color:#475569;">
+      Kelas: <b>${esc(fk || 'Semua Kelas')}</b> | Mapel: <b>${esc(mapelObj?.nama_mapel || 'Semua Mapel')}</b>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+      <thead><tr style="background:#f1f5f9;">
+        <th style="border:1px solid #cbd5e1;padding:5px;">No</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;">NIS</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Nama Siswa</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;">Kelas</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Mapel</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;">PG</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;">Essay</th>
+        <th style="border:1px solid #cbd5e1;padding:5px;">Akhir</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map((n, i) => `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${i + 1}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${esc(n.nis)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;">${esc(n.siswa_nama)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${esc(n.kelas)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;">${esc(n.mapel_nama)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${esc(n.nilai_pg)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${esc(n.nilai_essay)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;">${esc(n.nilai_akhir)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <div style="display:flex;justify-content:flex-end;margin-top:34px;font-size:12px;">
+      <div style="text-align:center;width:45%;">${tgl}<br/>${jabatan},<br/><br/><br/><b><u>${esc(penandatangan)}</u></b></div>
+    </div>`
+  );
+}
+
+// ----- EKSPOR EXCEL REKAP NILAI -----
+function exportRekapExcel() {
+  const fk = APP.filterRekapKelas;
+  const fm = APP.filterRekapMapel;
+  const rows = APP.nilais.filter(n => (!fk || n.kelas === fk) && (!fm || n.mapel_id === fm)).map((n, i) => ({
+    No: i + 1, NIS: n.nis, Nama_Siswa: n.siswa_nama, Kelas: n.kelas,
+    Mata_Pelajaran: n.mapel_nama, Guru_Mapel: n.guru_nama, Wali_Kelas: n.walikelas_nama,
+    Nilai_PG_MCMA: Number(n.nilai_pg), Nilai_Essay: Number(n.nilai_essay), Nilai_Akhir: Number(n.nilai_akhir)
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai');
+  XLSX.writeFile(wb, `Rekap_Nilai_CBT_${fk || 'Semua'}.xlsx`);
+}
+
+// ----- DOWNLOAD LAGER (TEMPLATE) & IMPOR EXCEL/CSV -----
+function downloadTemplate(type) {
+  const templates = {
+    guru: [{ nip: '19800101', nama: 'Budi Santoso, S.Pd.', username: 'budi', password: '123' }],
+    kelas: [{ nama_kelas: 'X IPA 1', walikelas_nama: 'Budi Santoso, S.Pd.' }],
+    mapel: [{ nama_mapel: 'Matematika', guru_nama: 'Budi Santoso, S.Pd.', kelas_list: 'X IPA 1, X IPA 2' }],
+    siswa: [{ nis: '2026001', nama: 'Ani Wijaya', kelas: 'X IPA 1', username: 'ani01', password: '123' }],
+    soal: [{
+      tipe: 'PG', pertanyaan: 'Berapakah hasil dari $\\sqrt{144} + 2^3$ ?',
+      opsi_A: '18', opsi_B: '20', opsi_C: '22', opsi_D: '24', opsi_E: '26',
+      kunci: 'B', bobot: 1
+    }, {
+      tipe: 'MCMA', pertanyaan: 'Pilih bilangan prima di bawah ini (lebih dari satu):',
+      opsi_A: '2', opsi_B: '4', opsi_C: '5', opsi_D: '9', opsi_E: '11',
+      kunci: 'A,C,E', bobot: 2
+    }, {
+      tipe: 'ESSAY', pertanyaan: 'Jelaskan teorema Pythagoras!',
+      opsi_A: '', opsi_B: '', opsi_C: '', opsi_D: '', opsi_E: '',
+      kunci: 'a^2 + b^2 = c^2', bobot: 5
+    }]
+  };
+  const ws = XLSX.utils.json_to_sheet(templates[type]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Lager_' + type);
+  XLSX.writeFile(wb, `Lager_Impor_${type}.xlsx`);
+}
+
+function importExcel(inputEl, type) {
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      if (!rows.length) return toast('File kosong', 'warning');
+
+      let sheet = '', records = [];
+      if (type === 'guru') {
+        sheet = 'Data_Guru';
+        records = rows.map(r => ({ nip: r.nip, nama: r.nama, username: r.username, password: r.password }));
+      } else if (type === 'kelas') {
+        sheet = 'Data_Kelas';
+        records = rows.map(r => {
+          const g = APP.gurus.find(x => x.nama.toLowerCase() === String(r.walikelas_nama).toLowerCase()) || {};
+          return { nama_kelas: r.nama_kelas, walikelas_id: g.id || '', walikelas_nama: r.walikelas_nama };
+        });
+      } else if (type === 'mapel') {
+        sheet = 'Data_Mapel';
+        records = rows.map(r => {
+          const g = APP.gurus.find(x => x.nama.toLowerCase() === String(r.guru_nama).toLowerCase()) || {};
+          return { nama_mapel: r.nama_mapel, guru_id: g.id || '', guru_nama: r.guru_nama, kelas_list: r.kelas_list };
+        });
+      } else if (type === 'siswa') {
+        sheet = 'Data_Siswa';
+        records = rows.map(r => ({ nis: r.nis, nama: r.nama, kelas: r.kelas, username: r.username, password: r.password, status_login: 'OFFLINE' }));
+      } else if (type === 'soal') {
+        if (!APP.filterMapelGuru) return toast('Pilih mapel terlebih dahulu', 'warning');
+        sheet = 'Bank_Soal';
+        records = rows.map(r => {
+          const tipe = String(r.tipe || 'PG').toUpperCase();
+          const opsi = ['A','B','C','D','E'].map(k => ({ key: k, text: String(r['opsi_' + k] || ''), img: '' })).filter(o => o.text !== '');
+          const kunci = tipe === 'ESSAY' ? [String(r.kunci || '')] : String(r.kunci || 'A').split(',').map(x => x.trim().toUpperCase());
+          return {
+            mapel_id: APP.filterMapelGuru, guru_id: APP.user.id, tipe,
+            pertanyaan: r.pertanyaan, gambar_soal: '',
+            opsi_json: tipe === 'ESSAY' ? '[]' : JSON.stringify(opsi),
+            kunci_json: JSON.stringify(kunci), bobot: r.bobot || 1
+          };
+        });
+      }
+
+      const res = await api('bulkImport', { sheet, records });
+      if (res.ok) { toast(`Berhasil mengimpor ${res.imported} data`); await syncNow(true); renderMain(); }
+    } catch (err) {
+      toast('Gagal membaca file Excel/CSV: ' + err.message, 'error');
+    }
+    inputEl.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function deleteRecord(sheet, id) {
+  if (!confirm('Hapus data ini secara permanen dari Spreadsheet?')) return;
+  const res = await api('deleteRow', { sheet, id });
+  if (res.ok) { toast('Data dihapus'); await syncNow(true); renderMain(); }
+}
+
+function renderPagination(page, totalPages, totalItems, stateKey) {
+  return `
+    <div class="flex items-center justify-between text-xs text-slate-500 pt-2">
+      <span>Total ${totalItems} data • Halaman ${page} dari ${totalPages}</span>
+      <div class="flex gap-1">
+        <button onclick="APP.${stateKey}.page=Math.max(1,${page}-1);renderMain()" ${page<=1?'disabled':''} class="px-2.5 py-1 border rounded disabled:opacity-40">Prev</button>
+        <button onclick="APP.${stateKey}.page=Math.min(${totalPages},${page}+1);renderMain()" ${page>=totalPages?'disabled':''} class="px-2.5 py-1 border rounded disabled:opacity-40">Next</button>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
