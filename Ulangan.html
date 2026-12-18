@@ -85,7 +85,6 @@
       <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow transition">
         <i class="fas fa-sign-in-alt mr-2"></i>Masuk Aplikasi
       </button>
-      <p class="text-[11px] text-center text-slate-400">Default Operator: <b>operator</b> / <b>admin123</b></p>
     </form>
   </div>
 </div>
@@ -174,7 +173,7 @@ let DB = {
     kop5: 'KECAMATAN KETANGGUNGAN',
     kop6: 'Jalan Pesantren 39 🕿 (0283) 881307 &  Fax (0283) 881305 Ketanggungan – Brebes🖂52263',
     kop7: 'E-mail:smpn1ketanggungan_028@yahoo.com   website:http://www.smpn1ketanggungan.sch.id',
-    op_user: 'operator',
+    op_user: 'admin',
     op_pass: 'admin123'
   },
   guru: [], kelas: [], mapel: [], siswa: [], ujian: [], soal: [], sesi: [], nilai: []
@@ -572,7 +571,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   setLoading(false);
 
   // 1. Cek Operator
-  if (u === (DB.identitas.op_user || 'operator') && p === (DB.identitas.op_pass || 'admin123')) {
+  if (u === (DB.identitas.op_user || 'admin') && p === (DB.identitas.op_pass || 'admin123')) {
     CURRENT_USER = { role: 'operator', data: { nama: 'Operator Sekolah', username: u } };
     enterApp();
     return;
